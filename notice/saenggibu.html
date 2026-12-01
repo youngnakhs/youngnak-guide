@@ -20,6 +20,13 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden}
 #wipe{position:absolute;inset:0;z-index:9;pointer-events:none;background:#000;opacity:0}
 #wipe.go{animation:wp .5s ease}
 @keyframes wp{50%{opacity:.85}}
+/* 12-02 설문 QR 화면: 한 바퀴 끝날 때마다 12초, 마감(12/21 23:59) 뒤엔 안 나옴 */
+#qr{position:absolute;inset:0;z-index:8;background:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:P,sans-serif;color:#111;text-align:center}
+#qr.on{display:flex}
+#qr h2{margin:0 0 30px;font-size:84px;font-weight:900;letter-spacing:-.02em}
+#qr img{width:560px;height:560px;image-rendering:pixelated}
+#qr p{margin:30px 0 0;font-size:46px;font-weight:700;line-height:1.4;word-break:keep-all}
+#qr p b{color:#c0392b}
 /* 화면 종류 8개 공통 모양 — 칠판 페이지와 긴 영상(HyperFrames)이 같이 씀. 무대 1920×1080 */
 .sg{position:absolute;inset:0;font-family:P,sans-serif;color:var(--ink);background:var(--bg);overflow:hidden}
 .sg .ep{position:absolute;left:90px;top:60px;font-size:40px;font-weight:800;letter-spacing:.04em;color:var(--acc)}
@@ -140,7 +147,7 @@ function today(){var n=new Date();return n.getFullYear()+'-'+('0'+(n.getMonth()+
 var qp=function(k){var v=new URLSearchParams(location.search).get(k);return v&&/^[0-9]+$/.test(v)?v:undefined};
 var EP=+qp('ep');if(!(EP>=1&&EP<=8))EP=SGep(today());
 var SPEED=+qp('speed')||1,LAPS=+qp('laps')||0,HOLD=!!qp('hold'),E=D.eps[EP-1],S=document.getElementById('s');
-S.innerHTML=E.scenes.map(function(s){return '<div class="sc">'+SG.frame(EP,E.title,SG.render(s,EP,D.Q))+'</div>'}).join('')+'<div id="cap"></div><div id="wipe"></div><div id="bar"></div>';
+S.innerHTML=E.scenes.map(function(s){return '<div class="sc">'+SG.frame(EP,E.title,SG.render(s,EP,D.Q))+'</div>'}).join('')+'<div id="cap"></div><div id="qr"><h2>1학년 한 해 돌아보기 설문</h2><img src="survey_qr.png" alt=""><p>휴대폰 카메라로 찍어 들어가요 · 약 20분 · 나눠 써도 저장돼요<br><b>마감 12월 21일(월) 밤 11시 59분</b></p></div><div id="wipe"></div><div id="bar"></div>';
 var SC=S.querySelectorAll('.sc'),IDX=-1,loop=-1,cap=document.getElementById('cap'),bar=document.getElementById('bar'),wp=document.getElementById('wipe');
 // 칠판 WebView는 innerWidth가 실제보다 커서 clientWidth로 맞춤 (chapel.html과 같음)
 function fit(){var e=document.documentElement,X=e.clientWidth,Y=e.clientHeight;if(!X||!Y)return setTimeout(fit,200);
@@ -158,7 +165,9 @@ function show(){for(var k in AU)try{AU[k].pause()}catch(e){}var i=(IDX+1)%SC.len
   if(au&&au.ok&&loop%VOICE_EVERY==0){d=Math.max(s.base||3,au.duration+1.2);try{au.currentTime=0;var p=au.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}
   d/=SPEED;bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='width '+d+'s linear';bar.style.width='100%';
   setTimeout(next,d*1000);}
-function next(){if(LAPS&&IDX==SC.length-1&&loop>=LAPS-1)return;cap.classList.remove('on');wp.classList.remove('go');void wp.offsetWidth;wp.classList.add('go');setTimeout(show,250/SPEED);}
+var QRON=new Date()<new Date(2026,11,22),QR=document.getElementById('qr');
+function next(){if(QRON&&IDX==SC.length-1&&!QR.classList.contains('on')){cap.classList.remove('on');QR.classList.add('on');setTimeout(function(){QR.classList.remove('on');next()},12000/SPEED);return;}
+  if(LAPS&&IDX==SC.length-1&&loop>=LAPS-1)return;cap.classList.remove('on');wp.classList.remove('go');void wp.offsetWidth;wp.classList.add('go');setTimeout(show,250/SPEED);}
 if(HOLD)SGshow(0);else show();
 </script>
 </body>
