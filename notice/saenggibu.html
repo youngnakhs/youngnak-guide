@@ -141,13 +141,14 @@ var SG = (function () {
 })();
 
 var RN={'해설A':'','해설B':'','면접관':'면접관','AI형':'AI로 쓴 학생','진짜형':'직접 해 본 학생'};
-// 편 고르기: ?ep=1~8, 아니면 날짜 순번(등교일 목록, 12/16=1편, 9번째 등교일부터 6·8편 번갈아)
-function SGep(ds){var k=D.days.filter(function(d){return d<=ds}).length;return k==0?1:k<=8?k:((k-9)%2==0?6:8)}
+// 편 고르기: ?ep=1~8, 아니면 날짜 순번. 12-07: 설문 마감(12/21) 전 등교일 4일에 8편을 다 보이게 하루 2편(오전·오후), 그 뒤엔 6·8편 번갈아
+var PAIR=[[1,5],[2,3],[4,8],[6,7]];
+function SGep(ds,hr){var k=D.days.filter(function(d){return d<=ds}).length;return k==0?1:k<=4?PAIR[k-1][hr<12?0:1]:((k-5)%2==0?6:8)}
 function today(){var n=new Date();return n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2)}
 var qp=function(k){var v=new URLSearchParams(location.search).get(k);return v&&/^[0-9]+$/.test(v)?v:undefined};
-var EP=+qp('ep');if(!(EP>=1&&EP<=8))EP=SGep(today());
+var EP=+qp('ep');if(!(EP>=1&&EP<=8))EP=SGep(today(),new Date().getHours());
 var SPEED=+qp('speed')||1,LAPS=+qp('laps')||0,HOLD=!!qp('hold'),E=D.eps[EP-1],S=document.getElementById('s');
-S.innerHTML=E.scenes.map(function(s){return '<div class="sc">'+SG.frame(EP,E.title,SG.render(s,EP,D.Q))+'</div>'}).join('')+'<div id="cap"></div><div id="qr"><h2>1학년 한 해 돌아보기 설문</h2><img src="survey_qr.png" alt=""><p>휴대폰 카메라로 찍어 들어가요 · 약 20분 · 나눠 써도 저장돼요<br><b>마감 12월 21일(월) 밤 11시 59분</b></p></div><div id="wipe"></div><div id="bar"></div>';
+S.innerHTML=E.scenes.map(function(s){return '<div class="sc">'+SG.frame(EP,E.title,SG.render(s,EP,D.Q))+'</div>'}).join('')+'<div id="cap"></div><div id="qr"><h2>담임 자기평가서 = 1학년 한 해 돌아보기 설문</h2><img src="survey_qr.png" alt=""><p>휴대폰 카메라로 찍어 들어가요 · 약 20분 · 나눠 써도 저장돼요<br><b>마감 12월 21일(월) 밤 11시 59분</b><br><small>youngnakhs.github.io/youngnak-guide/notice/survey1.html</small></p></div><div id="wipe"></div><div id="bar"></div>';
 var SC=S.querySelectorAll('.sc'),IDX=-1,loop=-1,cap=document.getElementById('cap'),bar=document.getElementById('bar'),wp=document.getElementById('wipe');
 // 칠판 WebView는 innerWidth가 실제보다 커서 clientWidth로 맞춤 (chapel.html과 같음)
 function fit(){var e=document.documentElement,X=e.clientWidth,Y=e.clientHeight;if(!X||!Y)return setTimeout(fit,200);
@@ -165,8 +166,8 @@ function show(){for(var k in AU)try{AU[k].pause()}catch(e){}var i=(IDX+1)%SC.len
   if(au&&au.ok&&loop%VOICE_EVERY==0){d=Math.max(s.base||3,au.duration+1.2);try{au.currentTime=0;var p=au.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}
   d/=SPEED;bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='width '+d+'s linear';bar.style.width='100%';
   setTimeout(next,d*1000);}
-var QRON=new Date()<new Date(2026,11,22),QR=document.getElementById('qr');
-function next(){if(QRON&&IDX==SC.length-1&&!QR.classList.contains('on')){cap.classList.remove('on');QR.classList.add('on');setTimeout(function(){QR.classList.remove('on');next()},12000/SPEED);return;}
+var QR=document.getElementById('qr');   // 12-07 QR 노출 20초, 마감 판정은 띄울 때마다(자정 넘겨 켜 둔 화면도 숨김)
+function next(){if(new Date()<new Date(2026,11,22)&&IDX==SC.length-1&&!QR.classList.contains('on')){cap.classList.remove('on');QR.classList.add('on');setTimeout(function(){QR.classList.remove('on');next()},20000/SPEED);return;}
   if(LAPS&&IDX==SC.length-1&&loop>=LAPS-1)return;cap.classList.remove('on');wp.classList.remove('go');void wp.offsetWidth;wp.classList.add('go');setTimeout(show,250/SPEED);}
 if(HOLD)SGshow(0);else show();
 </script>
