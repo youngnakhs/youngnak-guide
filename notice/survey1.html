@@ -55,6 +55,9 @@
   input.etc{margin-top:4px;font-size:14px}
   select{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:11px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit}
   #banev:empty{display:none}
+  input.evd{display:none;margin:2px 0 8px 26px;font-size:14px;width:calc(100% - 26px)}
+  input.evd.on{display:block}
+  p.sub{margin:10px 0 3px;font-size:14px;font-weight:700;color:#3a4550}
 </style>
 </head>
 <body>
@@ -82,14 +85,21 @@ var F = [
  ['확인해줄사람','(선택) 위에 쓴 일을 확인해 줄 수 있는 사람','어느 칸의 일을 누가 봤는지. 예) 기억활동 — 체육 선생님, 역할2학기 — 같은 모둠 친구들',1]
 ];
 var EV = [], RULES = [], VG = null, CL = false;
+var SPLIT = {'기억활동':['① 무슨 활동에서 무엇을 맡았나','② 실제로 한 행동','③ (있으면) 어려웠던 점과 어떻게 해결했는지','④ (있으면) 그 뒤 달라진 점'],
+             '진로활동':['① 고른 활동과 기억나는 말 1개','② 그래서 든 생각','③ 그 뒤 학교에서 스스로 해 본 것','④ (있으면) 알게 된 점·다음에 해 볼 것']};   // 12-07 큰 칸을 네 칸으로(합쳐서 한 칸으로 보냄)
+function evdOf(cb){var n=cb.parentNode.nextElementSibling;return n&&n.classList.contains('evd')?n:null;}
+function syncEvd(){[].forEach.call(document.querySelectorAll('input[type=checkbox][data-k]'),function(cb){var n=evdOf(cb);if(n)n.classList.toggle('on',cb.checked);});}
+function evText(cb){var n=evdOf(cb),t=n?n.value.trim():'';return cb.value+(t?'(내가 한 일: '+t+')':'');}
+function joinSplit(k){var h=document.getElementById(k);h.value=SPLIT[k].map(function(_,i){return document.getElementById(k+'_'+i).value.trim();}).filter(Boolean).join(' · ');return h.value;}
+function boxOf(k){return SPLIT[k]?document.getElementById(k+'_0'):document.getElementById(k);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function rule(k){for(var i=0;i<RULES.length;i++)if(RULES[i][0]===k)return RULES[i];return null;}
 function nlen(t){return String(t||'').replace(/\s/g,'').length;}
 function noneOk(r,t){return r[4]===1&&/^없(음|었)/.test(String(t||'').trim());}
 function copied(k,t){var f=F.filter(function(x){return x[0]===k;})[0],i=f?f[2].indexOf('예)'):-1;if(i<0)return false;var e=f[2].slice(i+2).replace(/\s/g,''),a=String(t||'').replace(/\s/g,'');for(var j=0;j+15<=e.length;j+=5)if(a.indexOf(e.slice(j,j+15))>=0)return true;return false;}
-function chkGroup(k,noetc){return '<div class="chk">'+EV.filter(function(e){return e[0]===k;}).map(function(e){return '<label><input type="checkbox" data-k="'+k+'" value="'+esc(e[2])+'">'+esc(e[2])+' <span style="color:#8a949e">'+e[1]+'</span></label>';}).join('')+'</div>'+(noetc?'':'<input type="text" class="etc" data-etc="'+k+'" placeholder="목록에 없는 학교 활동이 있으면 (예: 학급 회의, 교내 행사)">');}
+function chkGroup(k,noetc){return '<div class="chk">'+EV.filter(function(e){return e[0]===k;}).map(function(e){return '<label><input type="checkbox" data-k="'+k+'" value="'+esc(e[2])+'">'+esc(e[2])+' <span style="color:#8a949e">'+e[1]+'</span></label><input type="text" class="evd" autocomplete="off" placeholder="여기서 내가 한 일 한 줄">';}).join('')+'</div>'+(noetc?'':'<input type="text" class="etc" data-etc="'+k+'" placeholder="목록에 없는 학교 활동이 있으면 (예: 학급 회의, 교내 행사)">');}
 function hb(){var b=document.getElementById('ban').value,n=(document.getElementById('bno').value||'').replace(/\D/g,'');return b&&n?'10'+b+('0'+n).slice(-2):'';}
-function banEv(){var h=hb(),b=/^10[1-6]\d\d$/.test(h)?h.charAt(2):'',el=document.getElementById('banev');if(!el)return;var k='반'+b,has=b&&EV.some(function(e){return e[0]===k;});el.innerHTML=has?'<label>우리 반 활동 (모두 고르기)</label>'+chkGroup(k,1):'';el.onchange=save;}
+function banEv(){var h=hb(),b=/^10[1-6]\d\d$/.test(h)?h.charAt(2):'',el=document.getElementById('banev');if(!el)return;var k='반'+b,has=b&&EV.some(function(e){return e[0]===k;});el.innerHTML=has?'<label>우리 반 활동 (모두 고르기)</label>'+chkGroup(k,1):'';el.onchange=save;syncEvd();}
 function form(){
   var h='<h1>1학년 한 해 돌아보기</h1><p class="lead">생활기록부 자율·진로 활동과 행동특성을 쓰기 위한 설문이에요. 기억나는 대로 구체적으로 써 주세요. 여러 번 내도 되고, 선생님은 마지막 제출을 봐요. <b>마감 12월 21일(월) 밤 11시 59분</b> · 약 20분 · 자동 저장되니 두 번에 나눠 써도 돼요</p>';
   if(CL)h+='<div class="note" style="background:#fdecea;border-color:#f3b8b2;color:#7a1f16"><b>지금은 마감(12월 21일) 뒤예요.</b> 담임선생님께 보완 요청을 받은 학생만 12월 30일까지 고쳐 낼 수 있어요. 고칠 칸만 쓰고 나머지는 비워서 내면 돼요.</div>';
@@ -102,15 +112,18 @@ function form(){
     if(f[0]==='@칭찬'){h+='<section id="s_칭찬"><label>'+f[1]+'</label><p class="q">친구 번호만 적어요(이름 X). 떠오르는 친구가 없으면 비워 둬도 돼요.</p><input type="text" id="친구번호" inputmode="numeric" placeholder="예) 7" style="max-width:120px"></section>';return;}
     if(f[0]==='@상태'){h+='<section id="s_상태"><label>'+f[1]+'</label><div class="rad">'+['정했다','두세 개 사이에서 고민 중','아직 모르겠다'].map(function(v){return '<label><input type="radio" name="진로상태" value="'+v+'">'+v+'</label>';}).join('')+'</div></section>';return;}
     var qi=f[2].indexOf('예)'),qa=qi<0?f[2]:f[2].slice(0,qi),qb=qi<0?'':f[2].slice(qi);
+    if(SPLIT[f[0]]){h+='<section id="s_'+f[0]+'"><label>'+f[1]+'</label><p class="q">칸마다 짧게 써도 돼요. 네 칸을 합쳐서 글자 수를 세요.</p>'+(qb?'<details class="q"><summary>예시 보기</summary>'+esc(qb)+'<br><b>예시를 베끼면 제출이 안 돼요.</b></details>':'')+SPLIT[f[0]].map(function(l,i){return '<p class="sub">'+esc(l)+'</p><textarea id="'+f[0]+'_'+i+'" class="s"></textarea>';}).join('')+'<textarea id="'+f[0]+'" style="display:none"></textarea><div class="cnt" id="c_'+f[0]+'"></div></section>';return;}
     h+='<section id="s_'+f[0]+'"><label>'+f[1]+'</label>'+(qa?'<p class="q">'+esc(qa)+'</p>':'')+(qb?'<details class="q"><summary>예시 보기</summary>'+esc(qb)+'<br><b>예시를 베끼면 제출이 안 돼요.</b></details>':'')+'<textarea id="'+f[0]+'"'+(f[3]?' class="s"':'')+'></textarea><div class="cnt" id="c_'+f[0]+'"></div></section>';
   });
   h+='<button id="go">제출</button><div id="msg"></div>';
   app.innerHTML=h;
   F.forEach(function(f){var t=document.getElementById(f[0]);if(t){t.oninput=function(){count(f[0]);save();};}});
+  Object.keys(SPLIT).forEach(function(k){SPLIT[k].forEach(function(_,i){var x=document.getElementById(k+'_'+i);if(x)x.oninput=function(){joinSplit(k);count(k);x.classList.remove('warn');save();};});});
+  app.addEventListener('change',function(e){if(e.target.matches('input[type=checkbox][data-k]')){syncEvd();save();}});
   [].forEach.call(document.querySelectorAll('input'),function(x){x.addEventListener('change',save);x.addEventListener('input',save);});
   load(); F.forEach(function(f){if(document.getElementById(f[0]))count(f[0]);});
   document.getElementById('go').onclick=send;
-  ['ban','bno'].forEach(function(i){var x=document.getElementById(i);x.addEventListener('input',function(){banEv();loadChecks();save();});x.addEventListener('change',function(){banEv();loadChecks();save();});});banEv();loadChecks();
+  ['ban','bno'].forEach(function(i){var x=document.getElementById(i);x.addEventListener('input',function(){banEv();loadChecks();save();});x.addEventListener('change',function(){banEv();loadChecks();save();});});banEv();loadChecks();syncEvd();
 }
 function count(k){var t=document.getElementById(k),c=document.getElementById('c_'+k),r=rule(k),n=nlen(t.value);
   if(!r){c.textContent=n?n+'자':'';return;}
@@ -119,8 +132,9 @@ function count(k){var t=document.getElementById(k),c=document.getElementById('c_
 function collect(){
   var d={hakbun:hb(),ban:document.getElementById('ban').value,bno:document.getElementById('bno').value,name:document.getElementById('sname').value};
   F.forEach(function(f){var t=document.getElementById(f[0]);if(t)d[f[0]]=t.value;});
-  ['자율','진로'].forEach(function(k){var a=[].map.call(document.querySelectorAll('input[data-k='+k+']:checked'),function(x){return x.value;});var e=document.querySelector('input[data-etc='+k+']').value.trim();if(e)a.push('기타: '+e);d[k==='자율'?'참여행사':'진로행사']=a.join(', ');});
-  var b2=[].map.call(document.querySelectorAll('#banev input[type=checkbox]:checked'),function(x){return '우리 반: '+x.value;});if(b2.length)d['참여행사']=(d['참여행사']?d['참여행사']+', ':'')+b2.join(', ');
+  Object.keys(SPLIT).forEach(function(k){if(document.getElementById(k+'_0'))d[k]=joinSplit(k);});
+  ['자율','진로'].forEach(function(k){var a=[].map.call(document.querySelectorAll('input[data-k='+k+']:checked'),evText);var e=document.querySelector('input[data-etc='+k+']').value.trim();if(e)a.push('기타: '+e);d[k==='자율'?'참여행사':'진로행사']=a.join(', ');});
+  var b2=[].map.call(document.querySelectorAll('#banev input[type=checkbox]:checked'),function(x){return '우리 반: '+evText(x);});if(b2.length)d['참여행사']=(d['참여행사']?d['참여행사']+', ':'')+b2.join(', ');
   var r=document.querySelector('input[name=진로상태]:checked'); d['진로상태']=r?r.value:'';
   var r2=document.querySelector('input[name=선택이유구분]:checked'); d['선택이유구분']=r2?r2.value:'';
   d['친구번호']=(document.getElementById('친구번호').value||'').replace(/\D/g,'');
@@ -128,7 +142,7 @@ function collect(){
 }
 function precheck(d){
   var bad=[],first=null;
-  RULES.forEach(function(r){var t=String(d[r[0]]||'').trim(),n=nlen(t),el=document.getElementById(r[0]);
+  RULES.forEach(function(r){var t=String(d[r[0]]||'').trim(),n=nlen(t),el=boxOf(r[0]);
     if(noneOk(r,t)||!t)return;   // 12-07 빈 칸은 서버에서 지난 답으로 채움(처음 내는 학생이면 서버가 알려 줌)
     if(copied(r[0],t)){bad.push(r[3]+'(예시 말고 내 이야기로)');el.classList.add('warn');first=first||el;return;}
     VG.lastIndex=0;
@@ -148,16 +162,19 @@ function send(){
     .catch(function(){b.disabled=false;m.className='bad';m.textContent='전송에 실패했어요. 쓴 글은 그대로 있으니 화면을 닫지 말고 잠시 뒤 [제출]을 다시 눌러 주세요.';});
 }
 function done(){var m=document.getElementById('msg'),x=document.createElement('button');x.textContent='친구 폰이면: 이 폰에서 내 답 지우기';x.style.cssText='margin-top:10px;background:#888';x.onclick=function(){localStorage.removeItem('yr12draft');form();};m.appendChild(document.createElement('br'));m.appendChild(x);}
-function save(){try{var d=collect();d._c=[].map.call(document.querySelectorAll('input[type=checkbox]:checked'),function(x){return x.getAttribute('data-k')+'|'+x.value;});d._e=[].map.call(document.querySelectorAll('input[data-etc]'),function(x){return x.value;});localStorage.setItem('yr12draft',JSON.stringify(d));}catch(e){}}
+function save(){try{var d=collect();d._c=[].map.call(document.querySelectorAll('input[type=checkbox]:checked'),function(x){return x.getAttribute('data-k')+'|'+x.value;});d._e=[].map.call(document.querySelectorAll('input[data-etc]'),function(x){return x.value;});d._d=[].map.call(document.querySelectorAll('input[type=checkbox][data-k]'),function(x){var n=evdOf(x);return n&&n.value?[x.getAttribute('data-k')+'|'+x.value,n.value]:null;}).filter(Boolean);d._p={};Object.keys(SPLIT).forEach(function(k){if(document.getElementById(k+'_0'))d._p[k]=SPLIT[k].map(function(_,i){return document.getElementById(k+'_'+i).value;});});localStorage.setItem('yr12draft',JSON.stringify(d));}catch(e){}}
 function load(){try{var d=JSON.parse(localStorage.getItem('yr12draft')||'null');if(!d)return;
   document.getElementById('ban').value=d.ban||(d.hakbun?String(d.hakbun).charAt(2):'');document.getElementById('bno').value=d.bno||(d.hakbun?String(+String(d.hakbun).slice(3)):'');document.getElementById('sname').value=d.name||'';
   F.forEach(function(f){var t=document.getElementById(f[0]);if(t&&d[f[0]])t.value=d[f[0]];});
+  Object.keys(SPLIT).forEach(function(k){if(!document.getElementById(k+'_0'))return;var ps=(d._p||{})[k]||(d[k]?[d[k]]:[]);ps.forEach(function(v,i){var x=document.getElementById(k+'_'+i);if(x)x.value=v||'';});joinSplit(k);});
+  restoreEvd(d);
   (d._c||[]).forEach(function(s){var p=s.split('|');[].forEach.call(document.querySelectorAll('input[data-k='+p[0]+']'),function(x){if(x.value===p[1])x.checked=true;});});
   (d._e||[]).forEach(function(v,i){var x=document.querySelectorAll('input[data-etc]')[i];if(x)x.value=v;});
   if(d['진로상태'])[].forEach.call(document.querySelectorAll('input[name=진로상태]'),function(x){if(x.value===d['진로상태'])x.checked=true;});
   if(d['선택이유구분'])[].forEach.call(document.querySelectorAll('input[name=선택이유구분]'),function(x){if(x.value===d['선택이유구분'])x.checked=true;});
   if(d['친구번호'])document.getElementById('친구번호').value=d['친구번호'];}catch(e){}}
-function loadChecks(){try{var d=JSON.parse(localStorage.getItem('yr12draft')||'null');if(!d)return;(d._c||[]).forEach(function(s){var p=s.split('|');[].forEach.call(document.querySelectorAll('input[data-k="'+p[0]+'"]'),function(x){if(x.value===p[1])x.checked=true;});});}catch(e){}}
+function loadChecks(){try{var d=JSON.parse(localStorage.getItem('yr12draft')||'null');if(!d)return;(d._c||[]).forEach(function(s){var p=s.split('|');[].forEach.call(document.querySelectorAll('input[data-k="'+p[0]+'"]'),function(x){if(x.value===p[1])x.checked=true;});});restoreEvd(d);syncEvd();}catch(e){}}
+function restoreEvd(d){(d._d||[]).forEach(function(q){var p=q[0].split('|');[].forEach.call(document.querySelectorAll('input[type=checkbox][data-k="'+p[0]+'"]'),function(x){var n=evdOf(x);if(x.value===p[1]&&n&&!n.value)n.value=q[1];});});}
 function admin(list){
   var done=list.filter(function(s){return s.c;}).length;
   var h='<h1>응답 현황</h1><p class="lead">제출 '+done+' / '+list.length+'명 · 학생마다 마지막 제출만 보여요</p><section>';
