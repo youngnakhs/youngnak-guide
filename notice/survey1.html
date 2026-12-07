@@ -65,41 +65,44 @@ var API = 'https://script.google.com/macros/s/AKfycbzIPxX5tJGc6edlm1h5XLiGkvaGdw
 var app = document.getElementById('app');
 var KEYS = ['역할1학기','역할2학기','참여행사','기억활동','자치경험','진로행사','진로상태','진로활동','진로생각','교과탐구','선택이유구분','선택과목이유','달라진점','도운일','친구번호','친구칭찬','확인해줄사람'];
 var F = [
- ['역할1학기','1학기 학급 역할','① 맡은 역할 → ② 실제로 한 행동 → ③ (있으면) 어려웠던 점과 어떻게 해결했는지. 예) 분리수거 — 매일 점심 뒤 분리함을 정리함. 잘못 버리는 친구가 많아 종류별 그림 표지를 붙였더니 줄어듦. 없었거나 2학기에 전입했으면 ‘없음’',1],
- ['역할2학기','2학기 학급 역할','① 맡은 역할 → ② 실제로 한 행동 → ③ (있으면) 어려웠던 점과 해결. 예) 칠판 정리 — 쉬는 시간마다 칠판을 지우고 다음 시간 과목을 적어 둠. 없었으면 ‘없음’',1],
+ ['역할1학기','1학기 학급 역할','① 맡은 역할 → ② 실제로 한 행동 → ③ (있으면) 어려웠던 점과 어떻게 해결했는지. 예) 분리수거 — 매일 점심 뒤 분리함을 정리함. 잘못 버리는 친구가 많아 종류별 그림 표지를 붙였더니 줄어듦. 1인1역도 없었거나 2학기에 전입했으면 ‘없음’',1],
+ ['역할2학기','2학기 학급 역할','① 맡은 역할 → ② 실제로 한 행동 → ③ (있으면) 어려웠던 점과 해결. 예) 칠판 정리 — 쉬는 시간마다 칠판을 지우고 다음 시간 과목을 적어 둠. 1인1역도 없었으면 ‘없음’',1],
  ['@자율','올해 참여한 학급·학교 활동 (모두 고르기)','',0],
- ['기억활동','가장 기억에 남는 학급·학교 활동 1~2개','참여했다는 사실보다 ‘내가 한 행동’을: ① 무슨 활동에서 무엇을 맡았나 → ② 실제로 한 행동 → ③ 어려웠던 점과 해결 → ④ 그 뒤 달라진 점. 예) 제주 교육여행 방장 — 아침마다 인원을 확인함. 첫날 한 친구가 늦어 다 같이 기다리게 되자 둘째 날부터 10분 먼저 깨우는 순서를 정해 늦는 사람이 없었음',0],
+ ['기억활동','가장 기억에 남는 학급·학교 활동 1~2개','참여했다는 사실보다 ‘내가 한 행동’을: ① 무슨 활동에서 무엇을 맡았나 → ② 실제로 한 행동 → ③ 어려웠던 점과 해결 → ④ 그 뒤 달라진 점. 예) 학급 게시판 담당 — 공지가 자주 떨어져 아무도 안 봄. 요일별 칸을 나눠 다시 붙이고 바뀐 공지는 아침 조회 때 한 번 읽어 줬더니 묻는 친구가 줄어듦',0],
  ['자치경험','(선택) 우리 반을 바꿔 보려 했거나 의견이 갈렸을 때 내가 한 일','불편하거나 고쳐야 한다고 느낀 점을 누구에게 어떻게 말했는지, 직접 해 본 것, 의견이 갈렸을 때 내가 한 말·행동과 결과(잘 안 됐어도 그대로). 모둠·체육제·반티·방 정하기에서 함께 일을 나누거나 이끈 일도 좋아요. 친구 이름은 ○○로',1],
  ['@진로','참여한 진로 활동 (모두 고르기)','',0],
- ['진로활동','그 진로 활동에서 생긴 생각과 그 뒤에 스스로 해 본 것','위에서 고른 활동 하나: ① 누가 무슨 말을 했는지 1개 → ② 그래서 든 생각 → ③ 그 뒤 학교에서 스스로 해 본 것(찾아본 것, 과제·발표 주제로 삼은 것, 선생님께 질문한 것) → ④ 알게 된 점과 다음에 해 보고 싶은 것. 예) 대학생 전공 특강 — 컴공 선배가 1학년 때 수학을 제일 많이 한다고 해서, 정보 수업 과제로 정렬 알고리즘을 직접 짜 봄. 수학이 왜 필요한지 알게 돼 2학년 때 기하를 신청함. 기억나는 게 없으면 수업에서 진로와 관련해 본 것도 돼요',0],
+ ['진로활동','그 진로 활동에서 생긴 생각과 그 뒤에 스스로 해 본 것','위에서 고른 활동 하나: ① 누가 무슨 말을 했는지 1개 → ② 그래서 든 생각 → ③ 그 뒤 학교에서 스스로 해 본 것(찾아본 것, 과제·발표 주제로 삼은 것, 선생님께 질문한 것) → ④ 알게 된 점과 다음에 해 보고 싶은 것. 예) 직업 특강 — 강연자가 ‘기록을 남기는 습관’이 일의 반이라고 해서, 그 뒤 실험 수업마다 과정과 실패한 점을 따로 적어 봄. 실패 기록이 다음 실험 계획에 도움이 된다는 걸 알게 됨. 기억나는 게 없으면 수업에서 진로와 관련해 본 것도 돼요',0],
  ['@상태','진로를 정했나요?','',0],
  ['진로생각','지금의 진로 고민','직업 이름보다 ‘무엇에 왜 끌렸는지’. 관심이 생긴 계기(수업·학교 활동 중 언제), 더 알아보려고 학교에서 해 본 것, 그 뒤 생각이 어떻게 바뀌었는지. 올해 진로가 바뀌었다면 무엇 때문에 바뀌었는지도 꼭. 2학년 과목을 고를 때 이 고민과 연결된 게 있으면 함께. 아직 모르겠으면 상대적으로 재미있거나 잘 맞았던 과목·활동, 싫거나 안 맞았던 것을 솔직하게. 예) 아직 모름. 수학은 싫지 않은데 하루 종일 앉아 있는 일은 싫음. 멘토링에서 현장 엔지니어 얘기를 듣고 공대도 생각 중',0],
- ['교과탐구','수업·수행평가에서 가장 깊이 파고든 주제 1가지','① 어느 과목의 무슨 수업·수행평가였나 → ② 왜 끌렸나 → ③ 시키지 않았는데 스스로 더 찾아보거나 해 본 것 → ④ 알게 된 점·남은 궁금증. 예) 통합사회 수행평가 ‘세계 속의 나의 역할’ — 공정무역 커피 가격을 조사하다 생산자 몫이 왜 적은지 궁금해 유통 단계별 비용을 표로 정리해 봄. 인증 마크가 있어도 생산자 소득이 크게 오르지 않는 경우가 있다는 걸 알게 됨',0],
+ ['교과탐구','수업·수행평가에서 가장 깊이 파고든 주제 1가지','① 어느 과목의 무슨 수업·수행평가였나 → ② 왜 끌렸나 → ③ 시키지 않았는데 스스로 더 찾아보거나 해 본 것 → ④ 알게 된 점·남은 궁금증. 예) 과학 수업 얼음 녹이기 실험 — 소금을 뿌린 얼음이 더 빨리 녹는 게 신기해 설탕·모래로도 해 보고 시간을 표로 비교함. 녹는 속도가 물질마다 왜 다른지는 아직 궁금함',0],
  ['달라진점','1년 동안 달라진 점과 꾸준히 지킨 것','① 1학기와 2학기를 비교해 달라진 장면(공부 습관·친구 관계·생활) ② 1년 내내 꾸준히 지킨 것(약속, 맡은 일, 습관 등 한 가지). 예) 1학기엔 시험 전날 몰아서 했는데 2학기엔 주간 계획표를 쓰며 2주 전부터 준비함. 1년 동안 지각 없이 아침 자습 시간에 영어 단어를 외움',0],
  ['도운일','(선택) 친구나 학급을 위해 한 일','누가 시키지 않았는데 한 일. 예) 결석한 친구에게 수행평가 공지를 전해 줌, 모둠 활동에서 말이 적은 친구에게 먼저 역할을 물어봄',1],
- ['@칭찬','칭찬하고 싶은 우리 반 친구 한 명','',0],
- ['친구칭찬','그 친구가 실제로 한 일','언제·어디서 무엇을 했는지 그대로. ‘착하다·성실하다’ 말고 장면을. 예) 체육제 때 넘어진 다른 반 학생을 보건실까지 부축해 감. 친구의 생기부 재료로 쓰일 수 있어요(이름은 안 들어가요)',1],
+ ['@칭찬','(선택) 칭찬하고 싶은 우리 반 친구 한 명','',0],
+ ['친구칭찬','(선택) 그 친구가 실제로 한 일','언제·어디서 무엇을 했는지 그대로. ‘착하다·성실하다’ 말고 장면을. 예) 체육제 때 넘어진 다른 반 학생을 보건실까지 부축해 감. 친구의 생기부 재료로 쓰일 수 있어요(이름은 안 들어가요)',1],
  ['확인해줄사람','(선택) 위에 쓴 일을 확인해 줄 수 있는 사람','어느 칸의 일을 누가 봤는지. 예) 기억활동 — 체육 선생님, 역할2학기 — 같은 모둠 친구들',1]
 ];
-var EV = [], RULES = [], VG = null;
+var EV = [], RULES = [], VG = null, CL = false;
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function rule(k){for(var i=0;i<RULES.length;i++)if(RULES[i][0]===k)return RULES[i];return null;}
 function nlen(t){return String(t||'').replace(/\s/g,'').length;}
-function noneOk(r,t){return r[4]&&/^없(음|었)/.test(String(t||'').trim());}
+function noneOk(r,t){return r[4]===1&&/^없(음|었)/.test(String(t||'').trim());}
+function copied(k,t){var f=F.filter(function(x){return x[0]===k;})[0],i=f?f[2].indexOf('예)'):-1;if(i<0)return false;var e=f[2].slice(i+2).replace(/\s/g,''),a=String(t||'').replace(/\s/g,'');for(var j=0;j+15<=e.length;j+=5)if(a.indexOf(e.slice(j,j+15))>=0)return true;return false;}
 function chkGroup(k,noetc){return '<div class="chk">'+EV.filter(function(e){return e[0]===k;}).map(function(e){return '<label><input type="checkbox" data-k="'+k+'" value="'+esc(e[2])+'">'+esc(e[2])+' <span style="color:#8a949e">'+e[1]+'</span></label>';}).join('')+'</div>'+(noetc?'':'<input type="text" class="etc" data-etc="'+k+'" placeholder="목록에 없는 학교 활동이 있으면 (예: 학급 회의, 교내 행사)">');}
 function hb(){var b=document.getElementById('ban').value,n=(document.getElementById('bno').value||'').replace(/\D/g,'');return b&&n?'10'+b+('0'+n).slice(-2):'';}
 function banEv(){var h=hb(),b=/^10[1-6]\d\d$/.test(h)?h.charAt(2):'',el=document.getElementById('banev');if(!el)return;var k='반'+b,has=b&&EV.some(function(e){return e[0]===k;});el.innerHTML=has?'<label>우리 반 활동 (모두 고르기)</label>'+chkGroup(k,1):'';el.onchange=save;}
 function form(){
   var h='<h1>1학년 한 해 돌아보기</h1><p class="lead">생활기록부 자율·진로 활동과 행동특성을 쓰기 위한 설문이에요. 기억나는 대로 구체적으로 써 주세요. 여러 번 내도 되고, 선생님은 마지막 제출을 봐요. <b>마감 12월 21일(월) 밤 11시 59분</b> · 약 20분 · 자동 저장되니 두 번에 나눠 써도 돼요</p>';
-  h+='<div class="note">• 쓴 문장이 그대로 생기부에 들어가지 않아요. 선생님이 사실을 확인해서 고쳐 써요. 답은 담임선생님만 봐요(담임선생님의 생기부 메모 칸으로 옮겨져 사실 확인에 쓰여요).<br>• 학교 밖 활동(학원·과외·외부 대회·교외 캠프·개인 봉사)과 가족의 직업은 생기부에 쓸 수 없으니 적지 마세요.<br>• ‘열심히·성실히·재밌었다·노력했다’는 글자 수에 안 들어가요. 실제로 한 일을 써 주세요.<br>• 쓰는 내용은 이 휴대폰에 자동 저장돼요. 같은 폰으로 다시 열면 이어서 쓸 수 있어요.</div>';
+  if(CL)h+='<div class="note" style="background:#fdecea;border-color:#f3b8b2;color:#7a1f16"><b>지금은 마감(12월 21일) 뒤예요.</b> 담임선생님께 보완 요청을 받은 학생만 12월 30일까지 고쳐 낼 수 있어요. 고칠 칸만 쓰고 나머지는 비워서 내면 돼요.</div>';
+  h+='<div class="note">• 쓴 문장이 그대로 생기부에 들어가지 않아요. 선생님이 사실을 확인해서 고쳐 써요. 답은 담임선생님과 1학년 생기부 정리를 돕는 선생님이 봐요(생기부 메모 칸으로 옮겨져 사실 확인에 쓰여요). 통합사회 수업 이야기는 통합사회 선생님 메모에도 들어가요. 문장 초안을 만들 때는 이름을 지운 뒤 AI 도구를 써요.<br>• 건강·가정 형편·상담 내용은 쓰지 마세요. 친구 이름은 ○○로 써 주세요.<br>• 학교 밖 활동(학원·과외·외부 대회·교외 캠프·개인 봉사)과 가족의 직업은 생기부에 쓸 수 없으니 적지 마세요.<br>• ‘열심히·성실히·재밌었다·노력했다’는 글자 수에 안 들어가요. 실제로 한 일을 써 주세요.<br>• 쓰는 내용은 이 휴대폰(같은 앱)에 자동 저장돼요. 카톡으로 열면 카톡 안에만 저장되니 늘 같은 방법으로 여세요.<br>• <b>다시 낼 때는 고칠 칸만 써도 돼요.</b> 비운 칸은 지난번 답이 그대로 남아요.</div>';
   h+='<section><div class="row"><div><label>반</label><select id="ban"><option value="">고르기</option>'+[1,2,3,4,5,6].map(function(n){return '<option value="'+n+'">'+n+'반</option>';}).join('')+'</select></div><div><label>번호</label><input type="text" id="bno" inputmode="numeric" autocomplete="off" placeholder="7"></div><div><label>이름</label><input type="text" id="sname" autocomplete="off"></div></div></section>';
   h+='<section id="banev"></section>';
   F.forEach(function(f){
     if(f[0]==='@자율'||f[0]==='@진로'){h+='<section><label>'+f[1]+'</label>'+chkGroup(f[0].slice(1))+'</section>';return;}
     if(f[0]==='@선택'){h+='<section id="s_선택"><label>'+f[1]+'</label><div class="rad">'+['배우고 싶은 내용이 있어서','진로·관심 분야와 이어져서','잘하거나 자신 있어서','진로를 몰라 넓게 골랐다','기타'].map(function(v){return '<label><input type="radio" name="선택이유구분" value="'+v+'">'+v+'</label>';}).join('')+'</div></section>';return;}
-    if(f[0]==='@칭찬'){h+='<section id="s_칭찬"><label>'+f[1]+'</label><p class="q">친구 번호만 적어요(이름 X). 우리 반 누구든 한 명, 작은 일이어도 좋아요.</p><input type="text" id="친구번호" inputmode="numeric" placeholder="예) 7" style="max-width:120px"></section>';return;}
+    if(f[0]==='@칭찬'){h+='<section id="s_칭찬"><label>'+f[1]+'</label><p class="q">친구 번호만 적어요(이름 X). 떠오르는 친구가 없으면 비워 둬도 돼요.</p><input type="text" id="친구번호" inputmode="numeric" placeholder="예) 7" style="max-width:120px"></section>';return;}
     if(f[0]==='@상태'){h+='<section id="s_상태"><label>'+f[1]+'</label><div class="rad">'+['정했다','두세 개 사이에서 고민 중','아직 모르겠다'].map(function(v){return '<label><input type="radio" name="진로상태" value="'+v+'">'+v+'</label>';}).join('')+'</div></section>';return;}
-    h+='<section id="s_'+f[0]+'"><label>'+f[1]+'</label>'+(f[2]?'<p class="q">'+esc(f[2])+'</p>':'')+'<textarea id="'+f[0]+'"'+(f[3]?' class="s"':'')+'></textarea><div class="cnt" id="c_'+f[0]+'"></div></section>';
+    var qi=f[2].indexOf('예)'),qa=qi<0?f[2]:f[2].slice(0,qi),qb=qi<0?'':f[2].slice(qi);
+    h+='<section id="s_'+f[0]+'"><label>'+f[1]+'</label>'+(qa?'<p class="q">'+esc(qa)+'</p>':'')+(qb?'<details class="q"><summary>예시 보기</summary>'+esc(qb)+'<br><b>예시를 베끼면 제출이 안 돼요.</b></details>':'')+'<textarea id="'+f[0]+'"'+(f[3]?' class="s"':'')+'></textarea><div class="cnt" id="c_'+f[0]+'"></div></section>';
   });
   h+='<button id="go">제출</button><div id="msg"></div>';
   app.innerHTML=h;
@@ -111,7 +114,8 @@ function form(){
 }
 function count(k){var t=document.getElementById(k),c=document.getElementById('c_'+k),r=rule(k),n=nlen(t.value);
   if(!r){c.textContent=n?n+'자':'';return;}
-  var ok=noneOk(r,t.value)||n>=r[1]; c.textContent=n+' / '+r[1]+'자'; c.className='cnt'+(ok?' okc':''); if(ok)t.classList.remove('warn');}
+  VG.lastIndex=0; var m=t.value.replace(VG,'').replace(/[\s.,!?·'"()~\-]/g,'').length;
+  var ok=noneOk(r,t.value)||(r[4]===2&&!n)||(n>=r[1]&&m>=r[2]); c.textContent=noneOk(r,t.value)?'':'한 일 '+m+'자 · 최소 '+(r[2]||r[1])+' · 충분 '+r[5]+(m>=r[5]?' ✓':''); c.className='cnt'+(ok?' okc':''); if(ok)t.classList.remove('warn');}
 function collect(){
   var d={hakbun:hb(),ban:document.getElementById('ban').value,bno:document.getElementById('bno').value,name:document.getElementById('sname').value};
   F.forEach(function(f){var t=document.getElementById(f[0]);if(t)d[f[0]]=t.value;});
@@ -125,11 +129,13 @@ function collect(){
 function precheck(d){
   var bad=[],first=null;
   RULES.forEach(function(r){var t=String(d[r[0]]||'').trim(),n=nlen(t),el=document.getElementById(r[0]);
-    if(noneOk(r,t))return;
+    if(noneOk(r,t)||!t)return;   // 12-07 빈 칸은 서버에서 지난 답으로 채움(처음 내는 학생이면 서버가 알려 줌)
+    if(copied(r[0],t)){bad.push(r[3]+'(예시 말고 내 이야기로)');el.classList.add('warn');first=first||el;return;}
+    VG.lastIndex=0;
+    var hit=(t.match(VG)||[]).filter(function(w,j,a){return a.indexOf(w)===j;}).join('·');
     VG.lastIndex=0;
     var rest=t.replace(VG,'').replace(/[\s.,!?·'"()~\-]/g,'').length, miss=n<r[1]||(r[2]&&rest<r[2]);
-    if(miss){bad.push(r[3]+(n<r[1]?'('+n+'/'+r[1]+'자)':'(태도어 말고 한 일을 더)'));el.classList.add('warn');first=first||el;}});
-  if(!d['진로상태']){bad.push('진로를 정했는지 고르기');first=first||document.getElementById('s_상태');}
+    if(miss){bad.push(r[3]+(n<r[1]?'('+n+'/'+r[1]+'자)':'(‘'+hit+'’ 같은 말은 빼고 한 일을 더)'));el.classList.add('warn');first=first||el;}});
   if(String(d['친구칭찬']||'').trim()&&!d['친구번호']){bad.push('칭찬할 친구 번호');first=first||document.getElementById('s_칭찬');}
   if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
   return bad.length?bad.length+'칸을 더 채워 주세요: '+bad.join(', '):'';
@@ -138,9 +144,10 @@ function send(){
   var d=collect(),m=document.getElementById('msg'),b=document.getElementById('go'),bad=precheck(d);
   if(bad){m.className='bad';m.textContent=bad;return;}
   b.disabled=true;m.className='';m.textContent='보내는 중…';
-  fetch(API,{method:'POST',body:JSON.stringify({action:'submit',d:d})}).then(function(x){return x.json();}).then(function(r){b.disabled=false;m.className=r.ok?'ok':'bad';m.textContent=r.msg;})
+  fetch(API,{method:'POST',body:JSON.stringify({action:'submit',d:d})}).then(function(x){return x.json();}).then(function(r){b.disabled=false;m.className=r.ok?'ok':'bad';m.textContent=r.msg;if(r.ok)done();})
     .catch(function(){b.disabled=false;m.className='bad';m.textContent='전송에 실패했어요. 쓴 글은 그대로 있으니 화면을 닫지 말고 잠시 뒤 [제출]을 다시 눌러 주세요.';});
 }
+function done(){var m=document.getElementById('msg'),x=document.createElement('button');x.textContent='친구 폰이면: 이 폰에서 내 답 지우기';x.style.cssText='margin-top:10px;background:#888';x.onclick=function(){localStorage.removeItem('yr12draft');form();};m.appendChild(document.createElement('br'));m.appendChild(x);}
 function save(){try{var d=collect();d._c=[].map.call(document.querySelectorAll('input[type=checkbox]:checked'),function(x){return x.getAttribute('data-k')+'|'+x.value;});d._e=[].map.call(document.querySelectorAll('input[data-etc]'),function(x){return x.value;});localStorage.setItem('yr12draft',JSON.stringify(d));}catch(e){}}
 function load(){try{var d=JSON.parse(localStorage.getItem('yr12draft')||'null');if(!d)return;
   document.getElementById('ban').value=d.ban||(d.hakbun?String(d.hakbun).charAt(2):'');document.getElementById('bno').value=d.bno||(d.hakbun?String(+String(d.hakbun).slice(3)):'');document.getElementById('sname').value=d.name||'';
@@ -161,7 +168,7 @@ function admin(list){
   });
   app.innerHTML=h+'</section>';
 }
-{app.textContent='불러오는 중…';fetch(API+'?api=events').then(function(x){return x.json();}).then(function(o){EV=o.ev;RULES=o.rules;VG=new RegExp(o.vague,'g');form();}).catch(function(){app.textContent='설문을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.';});}
+{app.textContent='불러오는 중…';fetch(API+'?api=events').then(function(x){return x.json();}).then(function(o){EV=o.ev;RULES=o.rules;VG=new RegExp(o.vague,'g');CL=!!o.closed;form();}).catch(function(){app.textContent='설문을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.';});}
 </script>
 </body>
 </html>
