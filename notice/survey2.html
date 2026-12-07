@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>2학년 한 해 돌아보기</title><script data-expiry-gate="2027-02-05">if(new Date()>=new Date(2027,1,5)){document.documentElement.innerHTML='<p style="font:16px sans-serif;padding:2em">이 자료의 열람 기간이 종료되었습니다(2027-02-05).</p>';throw new Error("expired");}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>한 해 돌아보기 (1·2학년)</title><script data-expiry-gate="2027-02-05">if(new Date()>=new Date(2027,1,5)){document.documentElement.innerHTML='<p style="font:16px sans-serif;padding:2em">이 자료의 열람 기간이 종료되었습니다(2027-02-05).</p>';throw new Error("expired");}</script>
 <base target="_top">
 <meta charset="utf-8">
 <style>
@@ -65,8 +65,9 @@
 <script>
 var ADMIN = '';
 var API = 'https://script.google.com/macros/s/AKfycbzIPxX5tJGc6edlm1h5XLiGkvaGdwoxrK8Kz391O6f7MHoIk_y0n3BNHlRFFVWSSf9G/exec';
-var GRADE = 2;   // 12-08 정적 페이지 생성 때 survey2.html 은 2
-var DK = 'yr12draft' + (GRADE > 1 ? GRADE : '');
+var GRADE = 2;   // 12-08 기본 학년(survey2.html 은 2). 화면에서 학년을 고름 — 주소 ?g= > 임시저장 > 기본
+var DK = 'yr12draft';
+(function(){var m=location.search.match(/[?&]g=([12])/);if(m){GRADE=+m[1];return;}try{var d=JSON.parse(localStorage.getItem(DK)||'null');if(d&&(d.grade==1||d.grade==2))GRADE=+d.grade;}catch(e){}})();
 var app = document.getElementById('app');
 var KEYS = ['역할1학기','역할2학기','참여행사','기억활동','자치경험','진로행사','진로상태','진로활동','진로생각','교과탐구','선택이유구분','선택과목이유','달라진점','도운일','친구번호','친구칭찬','확인해줄사람'];
 var F = [
@@ -78,7 +79,7 @@ var F = [
  ['@진로','참여한 진로 활동 (모두 고르기)','',0],
  ['진로활동','그 진로 활동에서 생긴 생각과 그 뒤에 스스로 해 본 것','위에서 고른 활동 하나: ① 누가 무슨 말을 했는지 1개 → ② 그래서 든 생각 → ③ 그 뒤 학교에서 스스로 해 본 것(찾아본 것, 과제·발표 주제로 삼은 것, 선생님께 질문한 것) → ④ 알게 된 점과 다음에 해 보고 싶은 것. 예) 직업 특강 — 강연자가 ‘기록을 남기는 습관’이 일의 반이라고 해서, 그 뒤 실험 수업마다 과정과 실패한 점을 따로 적어 봄. 실패 기록이 다음 실험 계획에 도움이 된다는 걸 알게 됨. 기억나는 게 없으면 수업에서 진로와 관련해 본 것도 돼요',0],
  ['@상태','진로를 정했나요?','',0],
- ['진로생각','지금의 진로 고민','직업 이름보다 ‘무엇에 왜 끌렸는지’. 관심이 생긴 계기(수업·학교 활동 중 언제), 더 알아보려고 학교에서 해 본 것, 그 뒤 생각이 어떻게 바뀌었는지. 올해 진로가 바뀌었다면 무엇 때문에 바뀌었는지도 꼭. '+(GRADE+1)+'학년 과목을 고를 때 이 고민과 연결된 게 있으면 함께. 아직 모르겠으면 상대적으로 재미있거나 잘 맞았던 과목·활동, 싫거나 안 맞았던 것을 솔직하게. 예) 아직 모름. 수학은 싫지 않은데 하루 종일 앉아 있는 일은 싫음. 멘토링에서 현장 엔지니어 얘기를 듣고 공대도 생각 중',0],
+ ['진로생각','지금의 진로 고민','직업 이름보다 ‘무엇에 왜 끌렸는지’. 관심이 생긴 계기(수업·학교 활동 중 언제), 더 알아보려고 학교에서 해 본 것, 그 뒤 생각이 어떻게 바뀌었는지. 올해 진로가 바뀌었다면 무엇 때문에 바뀌었는지도 꼭. 다음 학년 과목을 고를 때 이 고민과 연결된 게 있으면 함께. 아직 모르겠으면 상대적으로 재미있거나 잘 맞았던 과목·활동, 싫거나 안 맞았던 것을 솔직하게. 예) 아직 모름. 수학은 싫지 않은데 하루 종일 앉아 있는 일은 싫음. 멘토링에서 현장 엔지니어 얘기를 듣고 공대도 생각 중',0],
  ['교과탐구','수업·수행평가에서 가장 깊이 파고든 주제 1가지','① 어느 과목의 무슨 수업·수행평가였나 → ② 왜 끌렸나 → ③ 시키지 않았는데 스스로 더 찾아보거나 해 본 것 → ④ 알게 된 점·남은 궁금증. 예) 과학 수업 얼음 녹이기 실험 — 소금을 뿌린 얼음이 더 빨리 녹는 게 신기해 설탕·모래로도 해 보고 시간을 표로 비교함. 녹는 속도가 물질마다 왜 다른지는 아직 궁금함',0],
  ['달라진점','1년 동안 달라진 점과 꾸준히 지킨 것','① 1학기와 2학기를 비교해 달라진 장면(공부 습관·친구 관계·생활) ② 1년 내내 꾸준히 지킨 것(약속, 맡은 일, 습관 등 한 가지). 예) 1학기엔 시험 전날 몰아서 했는데 2학기엔 주간 계획표를 쓰며 2주 전부터 준비함. 1년 동안 지각 없이 아침 자습 시간에 영어 단어를 외움',0],
  ['도운일','(선택) 친구나 학급을 위해 한 일','누가 시키지 않았는데 한 일. 예) 결석한 친구에게 수행평가 공지를 전해 줌, 모둠 활동에서 말이 적은 친구에게 먼저 역할을 물어봄',1],
@@ -106,7 +107,7 @@ function form(){
   var h='<h1>'+GRADE+'학년 한 해 돌아보기</h1><p class="lead">생활기록부 자율·진로 활동과 행동특성을 쓰기 위한 설문이에요. 기억나는 대로 구체적으로 써 주세요. 여러 번 내도 되고, 선생님은 마지막 제출을 봐요. <b>마감 12월 21일(월) 밤 11시 59분</b> · 약 20분 · 자동 저장되니 두 번에 나눠 써도 돼요</p>';
   if(CL)h+='<div class="note" style="background:#fdecea;border-color:#f3b8b2;color:#7a1f16"><b>지금은 마감(12월 21일) 뒤예요.</b> 담임선생님께 보완 요청을 받은 학생만 12월 30일까지 고쳐 낼 수 있어요. 고칠 칸만 쓰고 나머지는 비워서 내면 돼요.</div>';
   h+='<div class="note">• 쓴 문장이 그대로 생기부에 들어가지 않아요. 선생님이 사실을 확인해서 고쳐 써요. 답은 담임선생님과 '+GRADE+'학년 생기부 정리를 돕는 선생님이 봐요(생기부 메모 칸으로 옮겨져 사실 확인에 쓰여요).'+(GRADE===1?' 통합사회 수업 이야기는 통합사회 선생님 메모에도 들어가요.':'')+' 문장 초안을 만들 때는 이름을 지운 뒤 AI 도구를 써요.<br>• 건강·가정 형편·상담 내용은 쓰지 마세요. 친구 이름은 ○○로 써 주세요.<br>• 학교 밖 활동(학원·과외·외부 대회·교외 캠프·개인 봉사)과 가족의 직업은 생기부에 쓸 수 없으니 적지 마세요.<br>• ‘열심히·성실히·재밌었다·노력했다’는 글자 수에 안 들어가요. 실제로 한 일을 써 주세요.<br>• 쓰는 내용은 이 휴대폰(같은 앱)에 자동 저장돼요. 카톡으로 열면 카톡 안에만 저장되니 늘 같은 방법으로 여세요.<br>• <b>다시 낼 때는 고칠 칸만 써도 돼요.</b> 비운 칸은 지난번 답이 그대로 남아요.</div>';
-  h+='<section><div class="row"><div><label>반</label><select id="ban"><option value="">고르기</option>'+[1,2,3,4,5,6].map(function(n){return '<option value="'+n+'">'+n+'반</option>';}).join('')+'</select></div><div><label>번호</label><input type="text" id="bno" inputmode="numeric" autocomplete="off" placeholder="7"></div><div><label>이름</label><input type="text" id="sname" autocomplete="off"></div></div></section>';
+  h+='<section><div class="row"><div><label>학년</label><select id="grade">'+[1,2].map(function(n){return '<option value="'+n+'"'+(n===GRADE?' selected':'')+'>'+n+'학년</option>';}).join('')+'</select></div><div><label>반</label><select id="ban"><option value="">고르기</option>'+[1,2,3,4,5,6].map(function(n){return '<option value="'+n+'">'+n+'반</option>';}).join('')+'</select></div><div><label>번호</label><input type="text" id="bno" inputmode="numeric" autocomplete="off" placeholder="7"></div><div><label>이름</label><input type="text" id="sname" autocomplete="off"></div></div></section>';
   h+='<section id="banev"></section>';
   F.forEach(function(f){
     if(f[0]==='@자율'||f[0]==='@진로'){h+='<section><label>'+f[1]+'</label>'+chkGroup(f[0].slice(1))+'</section>';return;}
@@ -125,6 +126,7 @@ function form(){
   [].forEach.call(document.querySelectorAll('input'),function(x){x.addEventListener('change',save);x.addEventListener('input',save);});
   load(); F.forEach(function(f){if(document.getElementById(f[0]))count(f[0]);});
   document.getElementById('go').onclick=send;
+  document.getElementById('grade').onchange=function(){GRADE=+this.value;save();app.textContent='불러오는 중…';boot();};
   ['ban','bno'].forEach(function(i){var x=document.getElementById(i);x.addEventListener('input',function(){banEv();loadChecks();save();});x.addEventListener('change',function(){banEv();loadChecks();save();});});banEv();loadChecks();syncEvd();
 }
 function count(k){var t=document.getElementById(k),c=document.getElementById('c_'+k),r=rule(k),n=nlen(t.value);
@@ -132,7 +134,7 @@ function count(k){var t=document.getElementById(k),c=document.getElementById('c_
   VG.lastIndex=0; var m=t.value.replace(VG,'').replace(/[\s.,!?·'"()~\-]/g,'').length;
   var ok=noneOk(r,t.value)||(r[4]===2&&!n)||(n>=r[1]&&m>=r[2]); c.textContent=noneOk(r,t.value)?'':'한 일 '+m+'자 · 최소 '+(r[2]||r[1])+' · 충분 '+r[5]+(m>=r[5]?' ✓':''); c.className='cnt'+(ok?' okc':''); if(ok)t.classList.remove('warn');}
 function collect(){
-  var d={hakbun:hb(),ban:document.getElementById('ban').value,bno:document.getElementById('bno').value,name:document.getElementById('sname').value};
+  var d={grade:GRADE,hakbun:hb(),ban:document.getElementById('ban').value,bno:document.getElementById('bno').value,name:document.getElementById('sname').value};
   F.forEach(function(f){var t=document.getElementById(f[0]);if(t)d[f[0]]=t.value;});
   Object.keys(SPLIT).forEach(function(k){if(document.getElementById(k+'_0'))d[k]=joinSplit(k);});
   ['자율','진로'].forEach(function(k){var a=[].map.call(document.querySelectorAll('input[data-k='+k+']:checked'),evText);var e=document.querySelector('input[data-etc='+k+']').value.trim();if(e)a.push('기타: '+e);d[k==='자율'?'참여행사':'진로행사']=a.join(', ');});
@@ -187,7 +189,8 @@ function admin(list){
   });
   app.innerHTML=h+'</section>';
 }
-{app.textContent='불러오는 중…';fetch(API+'?api=events&g='+GRADE).then(function(x){return x.json();}).then(function(o){EV=o.ev;RULES=o.rules;VG=new RegExp(o.vague,'g');CL=!!o.closed;form();}).catch(function(){app.textContent='설문을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.';});}
+boot();
+function boot(){app.textContent='불러오는 중…';fetch(API+'?api=events&g='+GRADE).then(function(x){return x.json();}).then(function(o){EV=o.ev;RULES=o.rules;VG=new RegExp(o.vague,'g');CL=!!o.closed;form();}).catch(function(){app.textContent='설문을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.';});}
 </script>
 </body>
 </html>
