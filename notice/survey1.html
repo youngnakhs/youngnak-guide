@@ -69,7 +69,7 @@ var GRADE = 1;   // 12-08 기본 학년(survey2.html 은 2). 화면에서 학년
 var DK = 'yr12draft';
 (function(){var m=location.search.match(/[?&]g=([12])/);if(m){GRADE=+m[1];return;}try{var d=JSON.parse(localStorage.getItem(DK)||'null');if(d&&(d.grade==1||d.grade==2))GRADE=+d.grade;}catch(e){}})();
 var app = document.getElementById('app');
-var KEYS = ['역할1학기','역할2학기','참여행사','기억활동','기억활동2','자치경험','진로행사','진로상태','진로활동','진로생각','교과탐구','선택이유구분','선택과목이유','달라진점','도운일','친구번호','친구칭찬','확인해줄사람'];
+var KEYS = ['역할1학기','역할2학기','참여행사','기억활동','기억활동2','자치경험','진로행사','진로상태','진로활동','진로생각','교과탐구','선택이유구분','선택과목이유','달라진점','도운일','친구번호','친구칭찬','친구번호2','친구칭찬2','확인해줄사람'];
 var F = [
  ['역할1학기','1학기 학급 역할','① 맡은 역할 → ② 실제로 한 행동 → ③ (있으면) 어려웠던 점과 어떻게 해결했는지. 예) 분리수거 — 매일 점심 뒤 분리함을 정리함. 잘못 버리는 친구가 많아 종류별 그림 표지를 붙였더니 줄어듦. 1인1역도 없었거나 2학기에 전입했으면 ‘없음’',1],
  ['역할2학기','2학기 학급 역할','① 맡은 역할 → ② 실제로 한 행동 → ③ (있으면) 어려웠던 점과 해결. 예) 칠판 정리 — 쉬는 시간마다 칠판을 지우고 다음 시간 과목을 적어 둠. 1인1역도 없었으면 ‘없음’',1],
@@ -84,11 +84,13 @@ var F = [
  ['교과탐구','수업·수행평가에서 가장 깊이 파고든 주제 1가지','① 어느 과목의 무슨 수업·수행평가였나 → ② 왜 끌렸나 → ③ 시키지 않았는데 스스로 더 찾아보거나 해 본 것 → ④ 알게 된 점·남은 궁금증. 예) 과학 수업 얼음 녹이기 실험 — 소금을 뿌린 얼음이 더 빨리 녹는 게 신기해 설탕·모래로도 해 보고 시간을 표로 비교함. 녹는 속도가 물질마다 왜 다른지는 아직 궁금함',0],
  ['달라진점','1년 동안 달라진 점과 꾸준히 지킨 것','① 1학기와 2학기를 비교해 달라진 장면(공부 습관·친구 관계·생활) ② 1년 내내 꾸준히 지킨 것(약속, 맡은 일, 습관 등 한 가지). 예) 1학기엔 시험 전날 몰아서 했는데 2학기엔 주간 계획표를 쓰며 2주 전부터 준비함. 1년 동안 지각 없이 아침 자습 시간에 영어 단어를 외움',0],
  ['도운일','(선택) 친구나 학급을 위해 한 일','누가 시키지 않았는데 한 일. 예) 결석한 친구에게 수행평가 공지를 전해 줌, 모둠 활동에서 말이 적은 친구에게 먼저 역할을 물어봄',1],
- ['@칭찬','(선택) 칭찬하고 싶은 우리 반 친구 한 명','',0],
- ['친구칭찬','(선택) 그 친구가 실제로 한 일','언제·어디서 무엇을 했는지 그대로. ‘착하다·성실하다’ 말고 장면을. 예) 체육제 때 넘어진 다른 반 학생을 보건실까지 부축해 감. 친구의 생기부 재료로 쓰일 수 있어요(이름은 안 들어가요)',1],
+ ['@칭찬1','① 칭찬하고 싶은 친한 친구 한 명','',0],
+ ['친구칭찬','① 그 친구가 실제로 한 일','언제·어디서 무엇을 했는지 그대로. ‘착하다·성실하다’ 말고 장면을. 친구의 생기부 재료로 쓰일 수 있어요(이름은 안 들어가요). 예) 체육제 때 넘어진 다른 반 학생을 보건실까지 부축해 감',1],
+ ['@칭찬2','② 친하지 않아도 진심으로 칭찬하고 싶은 친구 한 명','',0],
+ ['친구칭찬2','② 그 친구가 실제로 한 일','①과 다른 친구로. 직접 본 장면 하나를 그대로. 예) 모둠 발표 전날 자료가 날아가자 다른 모둠 자료까지 같이 다시 만들어 줌',1],
  ['확인해줄사람','(선택) 위에 쓴 일을 확인해 줄 수 있는 사람','어느 칸의 일을 누가 봤는지. 예) 기억활동 — 체육 선생님, 역할2학기 — 같은 모둠 친구들',1]
 ];
-var EV = [], RULES = [], VG = null, CL = false;
+var EV = [], RO = [], RULES = [], VG = null, CL = false;
 var SPLIT = {'기억활동2':['① 무슨 활동에서 무엇을 맡았나','② 실제로 한 행동','③ (있으면) 어려웠던 점과 어떻게 해결했는지','④ (있으면) 그 뒤 달라진 점'],
              '진로생각':['① 관심이 생긴 계기(언제, 무슨 수업·활동에서)','② 더 알아보려고 학교에서 해 본 것','③ 그 뒤 바뀐 생각(진로가 바뀌었으면 왜)','④ (있으면) 아직 남은 고민이나 궁금한 것'],
              '기억활동':['① 무슨 활동에서 무엇을 맡았나','② 실제로 한 행동','③ (있으면) 어려웠던 점과 어떻게 해결했는지','④ (있으면) 그 뒤 달라진 점'],
@@ -104,6 +106,7 @@ function nlen(t){return String(t||'').replace(/\s/g,'').length;}
 function noneOk(r,t){return r[4]===1&&/^없(음|었)/.test(String(t||'').trim());}
 function copied(k,t){var f=F.filter(function(x){return x[0]===k;})[0],i=f?f[2].indexOf('예)'):-1;if(i<0)return false;var e=f[2].slice(i+2).replace(/\s/g,''),a=String(t||'').replace(/\s/g,'');for(var j=0;j+15<=e.length;j+=5)if(a.indexOf(e.slice(j,j+15))>=0)return true;return false;}
 function chkGroup(k,noetc){return '<div class="chk">'+EV.filter(function(e){return e[0]===k;}).map(function(e){return '<label><input type="checkbox" data-k="'+k+'" value="'+esc(e[2])+'">'+esc(e[2])+' <span style="color:#8a949e">'+e[1]+'</span></label><input type="text" class="evd" autocomplete="off" placeholder="여기서 내가 한 일 한 줄">';}).join('')+'</div>'+(noetc?'':'<input type="text" class="etc" data-etc="'+k+'" placeholder="목록에 없는 학교 활동이 있으면 (예: 학급 회의, 교내 행사)">');}
+function fillF(j,v){var b=document.getElementById('fb'+j),x=document.getElementById(b.getAttribute('data-f'));x.innerHTML='<option value="">'+(b.value?'친구 고르기':'반부터 고르기')+'</option>'+RO.filter(function(s){return s[0].charAt(2)===b.value;}).map(function(s){return '<option value="'+s[0]+'">'+(+s[0].slice(3))+'번 '+esc(s[1])+'</option>';}).join('');if(v)x.value=v;}   // 12-09 칭찬 친구 = 같은 학년 반→번호·이름
 function hb(){var b=document.getElementById('ban').value,n=(document.getElementById('bno').value||'').replace(/\D/g,'');return b&&n?GRADE+'0'+b+('0'+n).slice(-2):'';}
 function banEv(){var h=hb(),b=new RegExp('^'+GRADE+'0[1-6]\\d\\d$').test(h)?h.charAt(2):'',el=document.getElementById('banev');if(!el)return;var k='반'+b,has=b&&EV.some(function(e){return e[0]===k;});el.innerHTML=has?'<label>우리 반 활동 (모두 고르기)</label>'+chkGroup(k,1):'';el.onchange=save;syncEvd();}
 function form(){
@@ -115,7 +118,7 @@ function form(){
   F.forEach(function(f){
     if(f[0]==='@자율'||f[0]==='@진로'){h+='<section><label>'+f[1]+'</label>'+chkGroup(f[0].slice(1))+'</section>';return;}
     if(f[0]==='@선택'){h+='<section id="s_선택"><label>'+f[1]+'</label><div class="rad">'+['배우고 싶은 내용이 있어서','진로·관심 분야와 이어져서','잘하거나 자신 있어서','진로를 몰라 넓게 골랐다','기타'].map(function(v){return '<label><input type="radio" name="선택이유구분" value="'+v+'">'+v+'</label>';}).join('')+'</div></section>';return;}
-    if(f[0]==='@칭찬'){h+='<section id="s_칭찬"><label>'+f[1]+'</label><p class="q">친구 번호만 적어요(이름 X). 떠오르는 친구가 없으면 비워 둬도 돼요.</p><input type="text" id="친구번호" inputmode="numeric" placeholder="예) 7" style="max-width:120px"></section>';return;}
+    if(f[0]==='@칭찬1'||f[0]==='@칭찬2'){var j=f[0].slice(-1),fid=j==='1'?'친구번호':'친구번호2';h+='<section id="s_칭찬'+j+'"><label>'+f[1]+'</label><p class="q">같은 학년이면 어느 반이든 돼요. 반을 고르면 친구 이름이 나와요.</p><div class="row"><div><label>반</label><select id="fb'+j+'" data-f="'+fid+'"><option value="">-</option>'+[1,2,3,4,5,6].map(function(n){return '<option value="'+n+'">'+n+'</option>';}).join('')+'</select></div><div style="flex:3"><label>친구</label><select id="'+fid+'"><option value="">반부터 고르기</option></select></div></div></section>';return;}
     if(f[0]==='@상태'){h+='<section id="s_상태"><label>'+f[1]+'</label><div class="rad">'+['정했다','두세 개 사이에서 고민 중','아직 모르겠다'].map(function(v){return '<label><input type="radio" name="진로상태" value="'+v+'">'+v+'</label>';}).join('')+'</div></section>';return;}
     var qi=f[2].indexOf('예)'),qa=qi<0?f[2]:f[2].slice(0,qi),qb=qi<0?'':f[2].slice(qi);
     if(SPLIT[f[0]]){h+='<section id="s_'+f[0]+'"><label>'+f[1]+'</label><p class="q">칸마다 짧게 써도 돼요. 네 칸을 합쳐서 글자 수를 세요.</p>'+(qb?'<details class="q"><summary>예시 보기</summary>'+esc(qb)+'<br><b>예시를 베끼면 제출이 안 돼요.</b></details>':'')+SPLIT[f[0]].map(function(l,i){return '<p class="sub">'+esc(l)+'</p><textarea id="'+f[0]+'_'+i+'" class="s"></textarea>';}).join('')+'<textarea id="'+f[0]+'" style="display:none"></textarea><div class="cnt" id="c_'+f[0]+'"></div></section>';return;}
@@ -128,6 +131,7 @@ function form(){
   app.addEventListener('change',function(e){if(e.target.matches('input[type=checkbox][data-k]')){syncEvd();save();}});
   [].forEach.call(document.querySelectorAll('input'),function(x){x.addEventListener('change',save);x.addEventListener('input',save);});
   load(); F.forEach(function(f){if(document.getElementById(f[0]))count(f[0]);});
+  ['1','2'].forEach(function(j){document.getElementById('fb'+j).addEventListener('change',function(){fillF(j);save();});document.getElementById(j==='1'?'친구번호':'친구번호2').addEventListener('change',save);});
   document.getElementById('go').onclick=send;
   document.getElementById('grade').onchange=function(){GRADE=+this.value;save();app.textContent='불러오는 중…';boot();};
   ['ban','bno'].forEach(function(i){var x=document.getElementById(i);x.addEventListener('input',function(){banEv();loadChecks();save();});x.addEventListener('change',function(){banEv();loadChecks();save();});});banEv();loadChecks();syncEvd();
@@ -144,7 +148,7 @@ function collect(){
   var b2=[].map.call(document.querySelectorAll('#banev input[type=checkbox]:checked'),function(x){return '우리 반: '+evText(x);});if(b2.length)d['참여행사']=(d['참여행사']?d['참여행사']+', ':'')+b2.join(', ');
   var r=document.querySelector('input[name=진로상태]:checked'); d['진로상태']=r?r.value:'';
   var r2=document.querySelector('input[name=선택이유구분]:checked'); d['선택이유구분']=r2?r2.value:'';
-  d['친구번호']=(document.getElementById('친구번호').value||'').replace(/\D/g,'');
+  d['친구번호']=document.getElementById('친구번호').value;d['친구번호2']=document.getElementById('친구번호2').value;
   return d;
 }
 function precheck(d){
@@ -157,7 +161,8 @@ function precheck(d){
     VG.lastIndex=0;
     var rest=t.replace(VG,'').replace(/[\s.,!?·'"()~\-]/g,'').length, miss=n<r[1]||(r[2]&&rest<r[2]);
     if(miss){bad.push(r[3]+(n<r[1]?'('+n+'/'+r[1]+'자)':'(‘'+hit+'’ 같은 말은 빼고 한 일을 더)'));el.classList.add('warn');first=first||el;}});
-  if(String(d['친구칭찬']||'').trim()&&!d['친구번호']){bad.push('칭찬할 친구 번호');first=first||document.getElementById('s_칭찬');}
+  if(d['친구번호']&&d['친구번호']===d['친구번호2']){bad.push('①과 ②는 서로 다른 친구로');first=first||document.getElementById('s_칭찬2');}   // 12-09 빈 칸은 서버가 지난 답으로 채운 뒤 필수 검사
+  if(d.hakbun&&(d['친구번호']===d.hakbun||d['친구번호2']===d.hakbun)){bad.push('칭찬 칸에는 내가 아닌 친구');first=first||document.getElementById('s_칭찬1');}
   if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
   return bad.length?bad.length+'칸을 더 채워 주세요: '+bad.join(', '):'';
 }
@@ -179,7 +184,7 @@ function load(){try{var d=JSON.parse(localStorage.getItem(DK)||'null');if(!d)ret
   (d._e||[]).forEach(function(v,i){var x=document.querySelectorAll('input[data-etc]')[i];if(x)x.value=v;});
   if(d['진로상태'])[].forEach.call(document.querySelectorAll('input[name=진로상태]'),function(x){if(x.value===d['진로상태'])x.checked=true;});
   if(d['선택이유구분'])[].forEach.call(document.querySelectorAll('input[name=선택이유구분]'),function(x){if(x.value===d['선택이유구분'])x.checked=true;});
-  if(d['친구번호'])document.getElementById('친구번호').value=d['친구번호'];}catch(e){}}
+  ['1','2'].forEach(function(j){var v=d[j==='1'?'친구번호':'친구번호2'];if(v&&String(v).length===5){document.getElementById('fb'+j).value=String(v).charAt(2);fillF(j,v);}});}catch(e){}}
 function loadChecks(){try{var d=JSON.parse(localStorage.getItem(DK)||'null');if(!d)return;(d._c||[]).forEach(function(s){var p=s.split('|');[].forEach.call(document.querySelectorAll('input[data-k="'+p[0]+'"]'),function(x){if(x.value===p[1])x.checked=true;});});restoreEvd(d);syncEvd();}catch(e){}}
 function restoreEvd(d){(d._d||[]).forEach(function(q){var p=q[0].split('|');[].forEach.call(document.querySelectorAll('input[type=checkbox][data-k="'+p[0]+'"]'),function(x){var n=evdOf(x);if(x.value===p[1]&&n&&!n.value)n.value=q[1];});});}
 function admin(list){
@@ -193,7 +198,7 @@ function admin(list){
   app.innerHTML=h+'</section>';
 }
 boot();
-function boot(){app.textContent='불러오는 중…';fetch(API+'?api=events&g='+GRADE).then(function(x){return x.json();}).then(function(o){EV=o.ev;RULES=o.rules;VG=new RegExp(o.vague,'g');CL=!!o.closed;form();}).catch(function(){app.textContent='설문을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.';});}
+function boot(){app.textContent='불러오는 중…';fetch(API+'?api=events&g='+GRADE).then(function(x){return x.json();}).then(function(o){EV=o.ev;RO=o.roster||[];RULES=o.rules;VG=new RegExp(o.vague,'g');CL=!!o.closed;form();}).catch(function(){app.textContent='설문을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.';});}
 </script>
 </body>
 </html>
