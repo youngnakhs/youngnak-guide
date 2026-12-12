@@ -170,10 +170,14 @@ function send(){
   var d=collect(),m=document.getElementById('msg'),b=document.getElementById('go'),bad=precheck(d);
   if(bad){m.className='bad';m.textContent=bad;return;}
   b.disabled=true;m.className='';m.textContent='보내는 중…';
-  fetch(API,{method:'POST',body:JSON.stringify({action:'submit',d:d})}).then(function(x){return x.json();}).then(function(r){b.disabled=false;m.className=r.ok?'ok':'bad';m.textContent=r.msg;if(r.ok)done();})
+  fetch(API,{method:'POST',body:JSON.stringify({action:'submit',d:d})}).then(function(x){return x.json();}).then(function(r){b.disabled=false;m.className=r.ok?'ok':'bad';m.textContent=r.msg;if(r.ok)done(r);})
     .catch(function(){b.disabled=false;m.className='bad';m.textContent='전송에 실패했어요. 쓴 글은 그대로 있으니 화면을 닫지 말고 잠시 뒤 [제출]을 다시 눌러 주세요.';});
 }
-function done(){var m=document.getElementById('msg'),x=document.createElement('button');x.textContent='친구 폰이면: 이 폰에서 내 답 지우기';x.style.cssText='margin-top:10px;background:#888';x.onclick=function(){localStorage.removeItem(DK);form();};m.appendChild(document.createElement('br'));m.appendChild(x);}
+var SCHOOL3D='https://youngnakhs.github.io/youngnak-guide/notice/school3d.html';   // 12-12 제출 뒤 운동장 디오라마(내 도트 캐릭터)
+function done(r){var m=document.getElementById('msg'),x=document.createElement('button');
+var go=SCHOOL3D+'#v=field&me='+encodeURIComponent((r&&r.me)||''),a=document.createElement('a');a.href=go;a.textContent='🏫 운동장에서 내 캐릭터 만나기';a.style.cssText='display:block;margin:14px 0 4px;padding:14px;border-radius:10px;background:#5b2e3a;color:#fff;text-align:center;font-weight:700;text-decoration:none';
+m.appendChild(a);if(!(r&&r.short&&r.short.length)){var s=document.createElement('div'),n=10;s.style.cssText='font-size:13px;color:#555;text-align:center';m.appendChild(s);(function tick(){if(!document.body.contains(s))return;s.textContent=n+'초 뒤 운동장으로 이동해요';if(n--<=0){location.href=go;return;}setTimeout(tick,1000);})();}
+x.textContent='친구 폰이면: 이 폰에서 내 답 지우기';x.style.cssText='margin-top:10px;background:#888';x.onclick=function(){localStorage.removeItem(DK);form();};m.appendChild(document.createElement('br'));m.appendChild(x);}
 function save(){try{var d=collect();d._c=[].map.call(document.querySelectorAll('input[type=checkbox]:checked'),function(x){return x.getAttribute('data-k')+'|'+x.value;});d._e=[].map.call(document.querySelectorAll('input[data-etc]'),function(x){return x.value;});d._d=[].map.call(document.querySelectorAll('input[type=checkbox][data-k]'),function(x){var n=evdOf(x);return n&&n.value?[x.getAttribute('data-k')+'|'+x.value,n.value]:null;}).filter(Boolean);d._p={};Object.keys(SPLIT).forEach(function(k){if(document.getElementById(k+'_0'))d._p[k]=SPLIT[k].map(function(_,i){return document.getElementById(k+'_'+i).value;});});localStorage.setItem(DK,JSON.stringify(d));}catch(e){}}
 function load(){try{var d=JSON.parse(localStorage.getItem(DK)||'null');if(!d)return;
   document.getElementById('ban').value=d.ban||(d.hakbun?String(d.hakbun).charAt(2):'');document.getElementById('bno').value=d.bno||(d.hakbun?String(+String(d.hakbun).slice(3)):'');document.getElementById('sname').value=d.name||'';
