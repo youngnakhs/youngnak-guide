@@ -1346,7 +1346,7 @@ function footprintH(p){ let lo=1e9, hi=-1e9; const [cx,cz]=centroid(p); for(cons
 // ---------- 주변 건물 ----------
 const villaWalls=['#efe7da','#e4d6bf','#d8c2a3','#c9b39b','#f2efe8','#b97f62','#a8705a','#d6d3cc','#cfc0ad'];
 const villaRoofs=['#56a68d','#4f9c86','#62b09a','#3f8676','#a7aaa6','#c2c3bd','#dedfd9','#9b5a47','#7c8c99'];
-const aptTops=[], BLDS=[];   // BLDS: 카드 붙일 후보(모든 건물)
+const aptTops=[], BLDS=[];   // BLDS: 카드 붙일 후보(아파트만)
 for(const b of D.bld){
   const p=b.p; if(p.length<3) continue; const [lo,hi]=footprintH(p); if(!inBox(...centroid(p))) continue;
   const kind = b.k==='apt' ? 'apt' : 'villa';
@@ -1354,7 +1354,7 @@ for(const b of D.bld){
   const top = hi + b.h;
   addWalls(wallGeos[kind], p, lo-1.5, top, hi, kind, wall, ((rnd()*8)|0)*KIND[kind].bay);
   const roof = b.k==='apt' ? C(pick(['#c4c1b8','#b9b7b0','#8f9aa2'])) : b.k==='church' ? C('#8a4f3e') : C(pick(villaRoofs));
-  addFlatRoof(p, top, roof); BLDS.push({p,hi,top});
+  addFlatRoof(p, top, roof); if(b.k==='apt') BLDS.push({p,hi,top});   // 카드는 아파트에만(사용자: 주택가·학교 빼고)
   if(b.k==='apt'){ // 옥상 구조물(물탱크·승강기탑)
     const [cx,cz]=centroid(p); aptTops.push([cx,top,cz]); }
   else if(rnd()<.35){ // 빌라 옥탑방
@@ -1396,7 +1396,7 @@ for(const s of D.school){
       wallGeos.villa.tri(c3,c0,R0,[0,0],[0,0],[0,0],C('#b56a52'),nOf(c3,c0)); wallGeos.villa.tri(c1,c2,R1,[0,0],[0,0],[0,0],C('#b56a52'),nOf(c1,c2));
     } else { roofGeo.tri(c3,c0,R0,null,null,null,mix(rc,[0,0,0],.06),nOf(c3,c0)); roofGeo.tri(c1,c2,R1,null,null,null,mix(rc,[0,0,0],.06),nOf(c1,c2)); roofBase.push(rc,rc); }
   }
-  SCH[s.n] = {c: centroid(p), top: top + (s.roof==='flat'?1:w*.12), p}; BLDS.push({p, hi:gr, top});
+  SCH[s.n] = {c: centroid(p), top: top + (s.roof==='flat'?1:w*.12), p};
 }
 // 본관 남쪽 벽 이름판
 { const m=SCH['본관'].p; // 남쪽 긴 변 = 2→3
@@ -1412,7 +1412,7 @@ for(const k in wallGeos){ const m=new T.Mesh(wallGeos[k].build(), wallMats[k]); 
 const roofMesh = new T.Mesh(roofGeo.build(), new T.MeshLambertMaterial({vertexColors:true})); roofMesh.castShadow=roofMesh.receiveShadow=true; scene.add(roofMesh);
 const roofCol0 = Float32Array.from(roofMesh.geometry.attributes.color.array);
 
-// 12-12 사용자 요청: 모든 건물(학교·아파트·빌라)의 넓은 면 중 한 곳을 트레이너 카드로 덮음 — 열 때마다 무작위(큰 벽일수록 잘 뽑힘), #v=card 로 바로 가 봄
+// 12-12 사용자 요청: 아파트 건물의 넓은 면 중 한 곳을 트레이너 카드로 덮음 — 열 때마다 무작위(큰 벽일수록 잘 뽑힘), #v=card 로 바로 가 봄
 let cardMat=null, cardView=null;
 { const c=[]; let sum=0;
   for(const b of BLDS){ const p=b.p, h=b.top-b.hi; if(h<4) continue;
