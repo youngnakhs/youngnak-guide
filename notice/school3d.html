@@ -30,6 +30,7 @@ button.on{background:var(--acc);color:#fff}
 #knob{position:absolute;top:2px;width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid #3b3a44;transform:translateX(-50%)}
 #ticks{position:absolute;left:0;right:0;top:16px;display:flex;justify-content:space-between;font-size:11px;color:var(--sub)}
 #speed{font-size:12px;color:var(--sub);padding:6px 10px;background:rgba(0,0,0,.05)}
+#seasons,#time{display:none}   /* 12-12 사용자: 고르지 말고 열 때마다 무작위 */
 #info{width:42px;height:42px;padding:0;font-size:17px}
 #shots{position:fixed;left:50%;bottom:20px;transform:translateX(-50%)}
 #bl{position:fixed;left:22px;bottom:20px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
@@ -46,11 +47,14 @@ button.on{background:var(--acc);color:#fff}
 body.labsoff .lab{display:none}
 #hint{position:fixed;left:50%;top:76px;transform:translateX(-50%);font-size:12px;color:var(--sub);transition:opacity 1s}
 body.night #hint{color:#9aa3bd}
+body.low .pill{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.95)}
+html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation}
 #crowd{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:9px 18px;font-size:14px;display:none;gap:8px}
 #crowd b{font-size:17px;color:var(--acc)}
 #crowd .new{animation:pop 1.2s ease}
 @keyframes pop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
-.lab.me{background:#ffd84d;color:#3b2a00;font-size:15px;padding:5px 12px;animation:bob 1s ease-in-out infinite}
+.lab.me{transform:none;background:#ffd84d;color:#3b2a00;font-size:15px;padding:5px 12px;animation:bob 1s ease-in-out infinite}
 .lab.me:after{background:#ffd84d}
 @keyframes bob{50%{margin-top:-6px}}
 @media (max-width:760px){
@@ -1229,9 +1233,14 @@ const inBox = (x,z)=> x>EX0+1 && x<EX0+XW-1 && z>EZ0+1 && z<EZ0+ZW-1;
 const BASE = -16;
 
 const renderer = new T.WebGLRenderer({canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true});
-const LOW = /Android|Mobile|CrOS/i.test(navigator.userAgent) || new URLSearchParams(location.hash.slice(1)).has('low');
-renderer.setPixelRatio(Math.min(devicePixelRatio, LOW?1:1.75));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+// 12-12 최적화: 아이패드(맥처럼 보이는 사파리 포함)·휴대폰 = 저사양 설정, 이후 실제 속도 보고 해상도 자동 조절
+const UA = navigator.userAgent, IPAD = /iPad/.test(UA) || (/Macintosh/.test(UA) && (navigator.maxTouchPoints > 1 || 'ontouchend' in document));
+const LOW = /Android|iPhone|iPod|Mobile|CrOS/i.test(UA) || IPAD || new URLSearchParams(location.hash.slice(1)).has('low');
+const PR_MAX = Math.min(devicePixelRatio, LOW ? 1.5 : 1.75); let PR = Math.min(PR_MAX, LOW ? 1.25 : 1.75);
+renderer.setPixelRatio(PR); if(LOW) document.body.classList.add('low');
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = LOW ? T.PCFShadowMap : T.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;   // 그림자는 해·나무가 바뀔 때만 다시 계산
+let shadowDirty = true, shadowAt = 0;
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(30, 1, 2, 6000);
 const controls = new T.OrbitControls(camera, renderer.domElement);
@@ -1434,9 +1443,9 @@ function makeTrees(){
   const dec=[], pine=[];
   for(const [x,z,k] of list){ if(!inBox(x,z)) continue; const y=hAt(x,z);
     if(k==='f' ? rnd()<.34 : rnd()<.2) pine.push({x,z,y,s:.8+rnd()*.5}); else dec.push({x,z,y,s:.75+rnd()*.55, cherry:rnd()<(k==='y'?.35:.12), r:rnd()}); }
-  const crownG=new T.IcosahedronGeometry(1,1); crownG.scale(3.3,2.8,3.3); crownG.translate(0,5.8,0);
+  const crownG=new T.IcosahedronGeometry(1,LOW?0:1); crownG.scale(3.3,2.8,3.3); crownG.translate(0,5.8,0);
   const coneG=new T.ConeGeometry(2.6,8.5,7); coneG.translate(0,6.5,0);
-  const trunkG=new T.CylinderGeometry(.22,.32,4.2,5); trunkG.translate(0,2.1,0);
+  const trunkG=new T.CylinderGeometry(.22,.32,4.2,4,1,true); trunkG.translate(0,2.1,0);
   const mat=new T.MeshLambertMaterial({flatShading:true});
   const mk=(geo,n)=>{const m=new T.InstancedMesh(geo,mat,n); m.castShadow=true; m.receiveShadow=true; scene.add(m); return m;};
   trees.dec=mk(crownG,dec.length); trees.pine=mk(coneG,pine.length);
@@ -1468,7 +1477,7 @@ function particles(n,color,size){ const pos=new Float32Array(n*3); for(let i=0;i
   const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(pos,3));
   const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');const gr=x.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,color);gr.addColorStop(.6,color);gr.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gr;x.beginPath();x.arc(16,16,16,0,7);x.fill();
   const p=new T.Points(g,new T.PointsMaterial({size,map:new T.CanvasTexture(c),transparent:true,depthWrite:false})); p.visible=false; scene.add(p); return p; }
-const snow=particles(5000,'rgba(255,255,255,1)',1.6), petals=particles(1400,'rgba(255,190,210,1)',1.2);
+const snow=particles(LOW?1800:5000,'rgba(255,255,255,1)',LOW?2:1.6), petals=particles(LOW?600:1400,'rgba(255,190,210,1)',LOW?1.5:1.2);
 
 // ---------- 땅 그림(계절별) ----------
 const SEASON = {
@@ -1529,7 +1538,7 @@ function setSeason(sn){
   for(let i=0;i<col.count;i++){ const ny=roofMesh.geometry.attributes.normal.getY(i); const w=sn==='winter'?(ny>.5?.88:.7):0;
     col.setXYZ(i, roofCol0[i*3]*(1-w)+.95*w, roofCol0[i*3+1]*(1-w)+.96*w, roofCol0[i*3+2]*(1-w)+.98*w); }
   col.needsUpdate=true;
-  snow.visible = sn==='winter'; petals.visible = sn==='spring'; redrawWalkers();
+  snow.visible = sn==='winter'; petals.visible = sn==='spring'; redrawWalkers(); shadowDirty = true;
   document.querySelectorAll('#seasons button').forEach(b=>b.classList.toggle('on',b.dataset.s===sn));
 }
 
@@ -1551,7 +1560,7 @@ function setTime(h){
   hemi.intensity = .28 + .5*day; hemi.color = lerpC('#3a4a78','#dfe7f2',day); hemi.groundColor = lerpC('#1c1c28','#8a7f70',day);
   moon.intensity = (1-day)*.35;
   const night = 1-Math.max(0,Math.min(1,(el+.02)/.18)); DAYF = .4+.6*(1-night);
-  walkersLight();
+  walkersLight(); shadowDirty = true;
   for(const k in wallMats) wallMats[k].emissiveIntensity = night*.95 + low*.1;
   bulbMat.color = lerpC('#5c5a52','#ffe0a0',night); glow.material.opacity = night*.9;
   const bg1=lerpC('#151b30','#f3f2ef',day).lerp(new T.Color('#f6d2b0'),low*.45), bg2=lerpC('#0a0d18','#cfccc6',day).lerp(new T.Color('#c99a8c'),low*.35);
@@ -1578,7 +1587,7 @@ const V = {
 };
 let tween=null;
 function go(name, dur=1600){ const v=V[name]; const tt=new T.Vector3(...v.t), tp=new T.Vector3(...v.p);
-  if(camera.aspect<1) tp.sub(tt).multiplyScalar(Math.min(2.3,.95/camera.aspect)).add(tt);   // 세로 화면(휴대폰)은 뒤로 물러나 다 보이게
+  if(camera.aspect<1){ const o=tp.clone().sub(tt).multiplyScalar(Math.min(2.3,.95/camera.aspect)); o.y*=1.45; tp.copy(tt).add(o); }   // 세로 화면(휴대폰)은 뒤로·위로 물러나 숲에 안 가리게
   tween={t0:performance.now(), dur, fp:camera.position.clone(), ft:controls.target.clone(), tp, tt};
   document.querySelectorAll('#shots button').forEach(b=>b.classList.toggle('on',b.dataset.v===name)); }
 camera.position.set(...V.all.p); controls.target.set(...V.all.t);
@@ -1596,6 +1605,7 @@ function placeLabels(){ LABELS.forEach(([,p],i)=>{ v3.set(...p).project(camera);
 // ---------- 화면 조작 ----------
 function resize(){ renderer.setSize(innerWidth,innerHeight,false); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize',resize); resize();
+document.addEventListener('gesturestart',e=>e.preventDefault());   // 아이폰 화면 전체 확대 막기(3D 확대는 두 손가락)
 document.querySelectorAll('#seasons button').forEach(b=>b.onclick=()=>setSeason(b.dataset.s));
 document.querySelectorAll('#shots button').forEach(b=>b.onclick=()=>{touring=false; tourBtn(); go(b.dataset.v);});
 let playing=false; const playB=document.getElementById('play');
@@ -1615,7 +1625,7 @@ controls.addEventListener('start',()=>{tween=null; if(touring){touring=false;tou
 // ---------- 축척 ----------
 function scaleBar(){ const d=camera.position.distanceTo(controls.target); const mpp=2*d*Math.tan(camera.fov*Math.PI/360)/innerHeight;
   const nice=[5,10,20,50,100,200,500]; let m=nice[0]; for(const n of nice) if(n/mpp<=110) m=n;
-  document.getElementById('scalet').textContent=m+' m'; document.getElementById('scalei').style.width=(m/mpp)+'px'; }
+  const w=Math.round(m/mpp); if(w!==scaleBar.w){ scaleBar.w=w; document.getElementById('scalet').textContent=m+' m'; document.getElementById('scalei').style.width=w+'px'; } }
 
 // ---------- 설문 마친 학생 = 운동장 도트 캐릭터 (12-12) ----------
 // 서버는 이름·학번 없이 섞은 번호(id)와 학년만 줌. 설문 화면에서 넘어오면 #me=id 로 내 캐릭터 표시.
@@ -1657,42 +1667,58 @@ function drawWalker(id){
   x.putImageData(new ImageData(o,96,24),0,0);
   return cv;
 }
-const blobGeo=new T.CircleGeometry(.75,12).rotateX(-Math.PI/2), blobMat=new T.MeshBasicMaterial({color:'#000',transparent:true,opacity:.22,depthWrite:false});
+// 캐릭터 그림은 1024×1024 한 장(칸 96×24, 420명까지)에 모아 한 번에 그림 — 휴대폰 그리기 횟수 줄이기
+const MAXW=420, atlas=document.createElement('canvas'); atlas.width=atlas.height=1024; const actx=atlas.getContext('2d');
+const atlasTex=new T.CanvasTexture(atlas); atlasTex.magFilter=atlasTex.minFilter=T.NearestFilter; atlasTex.generateMipmaps=false;
+const wGeo=new T.InstancedBufferGeometry(); { const pl=new T.PlaneGeometry(1,1).translate(0,.5,0); wGeo.index=pl.index; wGeo.setAttribute('position',pl.attributes.position); wGeo.setAttribute('uv',pl.attributes.uv); }
+const iPos=new Float32Array(MAXW*3), iCell=new Float32Array(MAXW*3);
+wGeo.setAttribute('iPos',new T.InstancedBufferAttribute(iPos,3)); wGeo.setAttribute('iCell',new T.InstancedBufferAttribute(iCell,3)); wGeo.instanceCount=0;
+const wMat=new T.ShaderMaterial({uniforms:{map:{value:atlasTex},uDay:{value:1},uSize:{value:new T.Vector2(2.1,3.15)}},
+  vertexShader:`attribute vec3 iPos; attribute vec3 iCell; uniform vec2 uSize; varying vec2 vUv;
+    void main(){ vec4 mv=modelViewMatrix*vec4(iPos,1.0); mv.xy+=position.xy*uSize; gl_Position=projectionMatrix*mv;
+      vec2 q=mix(vec2(.03),vec2(.97),uv); vUv=vec2(iCell.x+(iCell.z+q.x)*16.0/1024.0, iCell.y-(1.0-q.y)*24.0/1024.0); }`,
+  fragmentShader:`uniform sampler2D map; uniform float uDay; varying vec2 vUv;
+    void main(){ vec4 c=texture2D(map,vUv); if(c.a<.5) discard; gl_FragColor=vec4(c.rgb*uDay,1.0); }`});
+const wMesh=new T.Mesh(wGeo,wMat); wMesh.frustumCulled=false; scene.add(wMesh);
+const blobs=new T.InstancedMesh(new T.CircleGeometry(.75,10).rotateX(-Math.PI/2), new T.MeshBasicMaterial({color:'#000',transparent:true,opacity:.22,depthWrite:false}), MAXW);
+blobs.count=0; blobs.frustumCulled=false; scene.add(blobs);
 const meRing=new T.Mesh(new T.RingGeometry(.9,1.25,20).rotateX(-Math.PI/2), new T.MeshBasicMaterial({color:'#ffd84d',transparent:true,opacity:.95,depthWrite:false})); meRing.visible=false; scene.add(meRing);
 let meLab=null;
-const FU=fLen/2-3, FV=fWid/2-3;
+const FU=fLen/2-3, FV=fWid/2-3, WL=[];
 function fieldXZ(u,v){ return [fc[0]+Math.cos(fAng)*u-Math.sin(fAng)*v, fc[1]+Math.sin(fAng)*u+Math.cos(fAng)*v]; }
+function paintCell(w){ const col=w.idx%10, row=(w.idx/10)|0; actx.clearRect(col*96,row*24,96,24); actx.drawImage(drawWalker(w.id),col*96,row*24);
+  iCell[w.idx*3]=col*96/1024; iCell[w.idx*3+1]=1-row*24/1024; atlasTex.needsUpdate=true; wGeo.attributes.iCell.needsUpdate=true; }
 function addWalker(id, grade, arrive){
-  const tex=new T.CanvasTexture(drawWalker(id)); tex.magFilter=tex.minFilter=T.NearestFilter; tex.generateMipmaps=false; tex.repeat.set(1/6,1);
-  const sp=new T.Sprite(new T.SpriteMaterial({map:tex, transparent:true, alphaTest:.5})); sp.center.set(.5,0); sp.scale.set(2.1,3.15,1);
-  const blob=new T.Mesh(blobGeo,blobMat); scene.add(sp,blob);
+  if(WL.length>=MAXW) return;
   const r=seedOf(id+'w');
-  const w={id,grade,sp,blob,tex, u: arrive? (r()-.5)*fLen*.6 : (r()*2-1)*FU, v: arrive? -fWid/2-3 : (r()*2-1)*FV,
+  const w={id,grade,idx:WL.length, u: arrive? (r()-.5)*fLen*.6 : (r()*2-1)*FU, v: arrive? -fWid/2-3 : (r()*2-1)*FV,
            tu:0,tv:0, wait:r()*3, spd:1.1+r()*.8, ph:r()*6, left:r()<.5};
   w.tu=w.u; w.tv=arrive? (r()*2-1)*FV : w.v; if(arrive) w.wait=0;
-  walkers.set(id,w); sp.material.color.setScalar(DAYF);
+  walkers.set(id,w); WL.push(w); paintCell(w); wGeo.instanceCount=WL.length; blobs.count=WL.length;
   if(id===ME){ meRing.visible=true; meLab=document.createElement('div'); meLab.className='lab me'; meLab.textContent='⬇ 나'; document.body.appendChild(meLab); }
 }
-function redrawWalkers(){ for(const w of walkers.values()){ w.tex.image=drawWalker(w.id); w.tex.needsUpdate=true; } }
-function walkersLight(){ for(const w of walkers.values()) w.sp.material.color.setScalar(DAYF); }
-const camR=new T.Vector3();
+function redrawWalkers(){ for(const w of WL) paintCell(w); }
+function walkersLight(){ wMat.uniforms.uDay.value=DAYF; }
+const camR=new T.Vector3(), BM=new T.Matrix4();
 function stepWalkers(dt, now){
+  if(!WL.length) return;
   camR.setFromMatrixColumn(camera.matrixWorld,0);
-  for(const w of walkers.values()){
+  for(const w of WL){
     let moving=false;
     if(w.wait>0) w.wait-=dt;
     else { const du=w.tu-w.u, dv=w.tv-w.v, L=Math.hypot(du,dv);
       if(L<.3){ w.wait=.6+Math.random()*3.5; w.tu=(Math.random()*2-1)*FU; w.tv=(Math.random()*2-1)*FV;
-        if(Math.random()<.35){ const o=[...walkers.values()][(Math.random()*walkers.size)|0]; w.tu=Math.max(-FU,Math.min(FU,o.u+(Math.random()-.5)*4)); w.tv=Math.max(-FV,Math.min(FV,o.v+(Math.random()-.5)*4)); } }   // 가끔 친구 쪽으로
+        if(Math.random()<.35){ const o=WL[(Math.random()*WL.length)|0]; w.tu=Math.max(-FU,Math.min(FU,o.u+(Math.random()-.5)*4)); w.tv=Math.max(-FV,Math.min(FV,o.v+(Math.random()-.5)*4)); } }   // 가끔 친구 쪽으로
       else { const s=Math.min(L,w.spd*dt); w.u+=du/L*s; w.v+=dv/L*s; moving=true;
         const wx=Math.cos(fAng)*du-Math.sin(fAng)*dv, wz=Math.sin(fAng)*du+Math.cos(fAng)*dv; w.left = wx*camR.x+wz*camR.z < 0; } }
-    const [x,z]=fieldXZ(w.u,w.v), fr = moving ? 1+(((now/170+w.ph)|0)%2) : 0;
-    w.tex.offset.x=((w.left?3:0)+fr)/6;
+    const [x,z]=fieldXZ(w.u,w.v), fr = moving ? 1+(((now/170+w.ph)|0)%2) : 0, k=w.idx*3;
     const hop = moving ? Math.abs(Math.sin(now/170+w.ph))*.12 : 0;
-    w.sp.position.set(x, D.level+.05+hop, z); w.blob.position.set(x, D.level+.06, z);
+    iPos[k]=x; iPos[k+1]=D.level+.05+hop; iPos[k+2]=z; iCell[k+2]=(w.left?3:0)+fr;
+    BM.makeTranslation(x, D.level+.06, z); blobs.setMatrixAt(w.idx, BM);
     if(w.id===ME){ meRing.position.set(x, D.level+.07, z);
-      v3.set(x, D.level+4.2, z).project(camera); meLab.style.display=v3.z>1?'none':''; meLab.style.left=((v3.x+1)/2*innerWidth)+'px'; meLab.style.top=((1-v3.y)/2*innerHeight)+'px'; }
+      v3.set(x, D.level+4.2, z).project(camera); meLab.style.display=v3.z>1?'none':''; meLab.style.transform=`translate(${((v3.x+1)/2*innerWidth)|0}px,${((1-v3.y)/2*innerHeight)|0}px) translate(-50%,-100%)`; }
   }
+  wGeo.attributes.iPos.needsUpdate=true; wGeo.attributes.iCell.needsUpdate=true; blobs.instanceMatrix.needsUpdate=true;
 }
 let crowdN=-1;
 function pollWalkers(){
@@ -1711,11 +1737,17 @@ if(DEMO){ for(let i=0;i<DEMO;i++){ const id=ME&&i===0?ME:Math.floor(Math.random(
 else { pollWalkers(); setInterval(pollWalkers, 60000); }
 
 // ---------- 루프 ----------
-const Q=new URLSearchParams(location.hash.slice(1)); const mon=new Date().getMonth()+1;
-setSeason(Q.get('s') || (mon>=3&&mon<=5?'spring':mon<=8&&mon>=6?'summer':mon>=9&&mon<=11?'autumn':'winter'));
-if(Q.get('t')) hour=+Q.get('t'); setTime(hour); go(Q.get('v')||'all',10);
+const Q=new URLSearchParams(location.hash.slice(1));
+// 열 때마다 계절·시각 무작위(새벽 5:30 ~ 밤 10:30). 주소 #s= #t= 를 주면 그대로
+setSeason(Q.get('s') || ['spring','summer','autumn','winter'][Math.random()*4|0]);
+hour = Q.get('t') ? +Q.get('t') : 5.5+Math.random()*17; setTime(hour); go(Q.get('v')||'all',10);
 if(Q.get('tour')) { touring=true; tourBtn(); }
 let last=performance.now();
+// 해상도 자동 조절: 2초 평균이 느리면(22fps 밑) 한 단계 낮추고, 아주 여유 있으면(55fps 위) 다시 올림
+let aT=0, aN=0, aWait=3;
+function adapt(dt){ aT+=dt; aN++; if(aT<2) return; const fps=aN/aT; aT=0; aN=0; if(aWait>0){aWait--; return;}
+  let n=PR; if(fps<22 && PR>.75) n=Math.max(.75, +(PR-.25).toFixed(2)); else if(fps>55 && PR<PR_MAX) n=Math.min(PR_MAX, +(PR+.25).toFixed(2));
+  if(n!==PR){ PR=n; renderer.setPixelRatio(PR); resize(); aWait=1; } }
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000); last=now;
   if(playing) setTime(hour + dt*24/120);
@@ -1726,11 +1758,17 @@ function frame(now){
     if(tourT>7){ tourT=0; tourI=(tourI+1)%TOUR.length; go(TOUR[tourI],2200); } }
   if(snow.visible){ const a=snow.geometry.attributes.position; for(let i=0;i<a.count;i++){ let y=a.getY(i)-dt*(6+(i%7)); if(y<0) y+=170; a.setY(i,y); a.setX(i,a.getX(i)+Math.sin(now/1500+i)*dt*.8);} a.needsUpdate=true; }
   if(petals.visible){ const a=petals.geometry.attributes.position; for(let i=0;i<a.count;i++){ let y=a.getY(i)-dt*(2+(i%5)*.6); if(y<0) y+=170; a.setY(i,y); a.setX(i,a.getX(i)+Math.sin(now/900+i)*dt*2.2);} a.needsUpdate=true; }
-  stepWalkers(dt, now); controls.update(); renderer.render(scene,camera); placeLabels(); scaleBar();
+  fpsN++; stepWalkers(dt, now); controls.update();
+  if(shadowDirty && now-shadowAt > (playing?400:0)){ renderer.shadowMap.needsUpdate=true; shadowDirty=false; shadowAt=now; }
+  adapt(dt); renderer.render(scene,camera); placeLabels(); scaleBar();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 setTimeout(()=>document.getElementById('hint').style.opacity=0, 6000);
+// 성능 표시: 주소 끝 #fps=1 → 화면 왼쪽 위에 초당 장면 수·그리기 횟수 (실제 기기 점검용)
+let fpsN=0, fpsT=performance.now(), FPS=0; const statEl = new URLSearchParams(location.hash.slice(1)).has('fps') ? document.body.appendChild(Object.assign(document.createElement('div'),{style:'position:fixed;left:8px;top:120px;z-index:9;font:12px monospace;background:rgba(0,0,0,.7);color:#0f0;padding:4px 8px;border-radius:6px;pointer-events:none'})) : null;
+window.__stats = ()=>({fps:FPS, calls:renderer.info.render.calls, tris:renderer.info.render.triangles, pr:renderer.getPixelRatio(), w:renderer.domElement.width, h:renderer.domElement.height, walkers:walkers.size, low:LOW, season, hour:+hour.toFixed(1)});
+setInterval(()=>{ const n=performance.now(); FPS=Math.round(fpsN*1000/(n-fpsT)); fpsN=0; fpsT=n; if(statEl){const s=__stats(); statEl.textContent=`${s.fps}fps · 그리기 ${s.calls} · 삼각형 ${(s.tris/1000|0)}k · ${s.w}×${s.h} · ${s.low?'저사양':'보통'}`;} },1000);
 window.__ready = true;
 })();
 </script>
