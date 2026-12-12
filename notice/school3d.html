@@ -56,6 +56,8 @@ button{touch-action:manipulation}
 @keyframes pop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
 .lab.me{transform:none;background:#ffd84d;color:#3b2a00;font-size:15px;padding:5px 12px;animation:bob 1s ease-in-out infinite}
 .lab.me:after{background:#ffd84d}
+.bub{position:fixed;left:0;top:0;pointer-events:none;font-size:13px;font-weight:600;color:#2b2622;background:#fff;padding:5px 11px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;transform-origin:50% 100%;z-index:1}
+.bub:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fff}
 @keyframes bob{50%{margin-top:-6px}}
 @media (max-width:760px){
   #title{left:10px;top:10px;padding:6px 12px;gap:8px} #title b{font-size:22px} #title small{font-size:11px}
@@ -1738,9 +1740,52 @@ function addWalker(id, grade, arrive){
 function redrawWalkers(){ for(const w of WL) paintCell(w); }
 function walkersLight(){ wMat.uniforms.uDay.value=DAYF; }
 const camR=new T.Vector3(), BM=new T.Matrix4();
+// ---------- 친구끼리 수다 (12-12 사용자 요청) ----------
+// 가끔 한 명이 가까운 친구에게 걸어가 말풍선으로 몇 마디 주고받고 헤어짐. 이름은 절대 안 씀.
+const TALK=[
+ ['기말 끝났다!!','이제 진짜 방학이다'], ['설문 다 했어?','응 그래서 여기 왔지'], ['방학 때 뭐 해?','일단 잠부터 잘래','나도 ㅋㅋ'],
+ ['너 여기 왜 있어?','몰라 정신 차려 보니 운동장'], ['우리 도트 된 거 알아?','어쩐지 몸이 네모나더라'], ['1년 진짜 빨리 갔다','그치 벌써 12월이야'],
+ ['오늘 점심 뭐였지?','기억 안 나… 맛있었는데'], ['내년에 같은 반 되면 좋겠다','진짜! 꼭 되자'], ['축구 한 판?','골대가 너무 멀어 ㅋㅋ'],
+ ['수행평가 다 끝났나?','제발 끝났다고 해 줘'], ['저 아파트 벽에 카드 봤어?','포켓볼 든 그 사람?','찾으면 행운이래 ㅋㅋ'], ['너 키 컸다?','도트라서 다 똑같아 ㅋㅋ'],
+ ['올해 고마웠어','나도! 내년에도 잘 부탁해'], ['매점 갈래?','지금 문 닫았을걸'], ['설문 진짜 열심히 썼다','나도 칸 다 채웠어'],
+ ['다음 학년 좀 무섭다','같이 하면 괜찮아'], ['어? 너도 왔구나!','당연하지 ㅎㅎ'], ['여기서 학교 다 보인다','본관 생각보다 크네'],
+ ['시험 잘 봤어?','…그 얘기는 내년에 하자'], ['졸려…','운동장에서 자면 안 돼 ㅋㅋ'], ['몇 명 모였어?','위에 숫자 나와 있어'],
+ ['안녕!','안녕~ 방학 잘 보내!'], ['방학 때 운동할 거야','작심삼일 내기 할래?'], ['학교 진짜 산 밑에 있네','청룡산이래'],
+ ['방학 숙제 있어?','방학 숙제는 개학 전날 하는 거야','ㅋㅋ 그러다 큰일 나'], ['스탠드에 앉을까?','좋아 다리 아파'], ['나 오늘 처음 와 봤어','나도! 생각보다 넓다'],
+];
+const TALK_S={winter:[['눈 온다!','눈사람 만들자'],['손 시려','주머니에 넣어 ㅋㅋ']], spring:[['벚꽃 폈다','사진 각이다'],['봄이라 졸려','봄은 원래 그래']],
+  summer:[['너무 덥다','그늘로 가자'],['아이스크림 먹고 싶다','매점 문 닫았어…']], autumn:[['단풍 예쁘다','산 색깔 봐'],['날씨 딱 좋다','이럴 때 놀아야 해']]};
+const talks=[];
+function talkLines(){ const pool=TALK.concat(TALK_S[season]||[], DAYF<.75?[['벌써 깜깜하네','아파트 불빛 예쁘다']]:[]); return pool[Math.random()*pool.length|0]; }
+function talkLogic(dt){
+  const busy=w=>w.talk;
+  if(WL.length>=2 && talks.length<Math.min(6,Math.max(1,WL.length/6|0)) && Math.random()<dt*.5){   // 2초에 한 번꼴로 대화 시작 시도
+    const me=ME&&walkers.get(ME), a = me&&!busy(me)&&Math.random()<.3 ? me : WL[Math.random()*WL.length|0];
+    if(!busy(a)){ let b=null, bd=10; for(const o of WL){ if(o===a||busy(o)) continue; const d=Math.hypot(o.u-a.u,o.v-a.v); if(d<bd){bd=d;b=o;} }
+      if(b){ const T0={a,b,lines:talkLines(),i:-1,t:0,el:document.createElement('div')}; T0.el.className='bub'; T0.el.style.display='none'; document.body.appendChild(T0.el);
+        a.talk=b.talk=T0; b.wait=1e9; talks.push(T0); } } }
+  for(let k=talks.length-1;k>=0;k--){ const T0=talks[k], {a,b}=T0;
+    if(T0.i<0){ const du=a.u-b.u, dv=a.v-b.v, d=Math.hypot(du,dv)||1;   // 다가가는 중: 친구 옆 1.3m 지점으로
+      a.tu=b.u+du/d*1.3; a.tv=b.v+dv/d*1.3; a.wait=0;
+      if(d<1.6){ T0.i=0; T0.t=0; a.wait=1e9; } continue; }
+    T0.t+=dt; const line=T0.lines[T0.i];
+    if(T0.t>1.6+line.length*.09){ T0.i++; T0.t=0;
+      if(T0.i>=T0.lines.length){ a.talk=b.talk=null; a.wait=.3+Math.random(); b.wait=.8+Math.random()*1.5; T0.el.remove(); talks.splice(k,1); } } } }
+function talkDraw(){
+  for(const T0 of talks){ const {a,b}=T0;
+    if(T0.i<0){ T0.el.style.display='none'; continue; }
+    const [ax,az]=fieldXZ(a.u,a.v), [bx,bz]=fieldXZ(b.u,b.v);   // 서로 마주 보기
+    a.left=(bx-ax)*camR.x+(bz-az)*camR.z<0; b.left=!a.left; iCell[a.idx*3+2]=a.left?3:0; iCell[b.idx*3+2]=b.left?3:0;
+    const s=T0.i%2?b:a, [x,z]=s===a?[ax,az]:[bx,bz]; v3.set(x, D.level+3.7, z).project(camera);
+    const dist=camera.position.distanceTo(controls.target);
+    if(v3.z>1 || dist>420){ T0.el.style.display='none'; continue; }   // 멀리서(전경)는 안 보임
+    const sc=Math.max(.7,Math.min(1,180/dist));
+    T0.el.style.display=''; if(T0.el.textContent!==T0.lines[T0.i]) T0.el.textContent=T0.lines[T0.i];
+    T0.el.style.transform=`translate(${((v3.x+1)/2*innerWidth)|0}px,${((1-v3.y)/2*innerHeight)|0}px) translate(-50%,-100%) scale(${sc})`; } }
 function stepWalkers(dt, now){
   if(!WL.length) return;
   camR.setFromMatrixColumn(camera.matrixWorld,0);
+  talkLogic(dt);
   for(const w of WL){
     let moving=false;
     if(w.wait>0) w.wait-=dt;
@@ -1756,6 +1801,7 @@ function stepWalkers(dt, now){
     if(w.id===ME){ meRing.position.set(x, D.level+.07, z);
       v3.set(x, D.level+4.2, z).project(camera); meLab.style.display=v3.z>1?'none':''; meLab.style.transform=`translate(${((v3.x+1)/2*innerWidth)|0}px,${((1-v3.y)/2*innerHeight)|0}px) translate(-50%,-100%)`; }
   }
+  talkDraw();
   wGeo.attributes.iPos.needsUpdate=true; wGeo.attributes.iCell.needsUpdate=true; blobs.instanceMatrix.needsUpdate=true;
 }
 let crowdN=-1;
