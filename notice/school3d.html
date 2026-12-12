@@ -104,7 +104,7 @@ button{touch-action:manipulation}
 <div id="bl"><div id="scale" class="pill"><span id="scalet">100 m</span><i id="scalei" style="width:80px"></i></div>
   <div class="pill"><button id="tour">▶ 둘러보기</button></div></div>
 <div id="shots" class="pill">
-  <button data-v="all">전경</button><button data-v="main">본관</button><button data-v="field">운동장</button><button data-v="gym">강당</button><button data-v="alley">골목</button><button data-v="apt">아파트</button><button data-v="hill">청룡산에서</button><button data-v="top">위에서</button>
+  <button data-v="all">전경</button><button data-v="main">본관</button><button data-v="field">운동장</button><button data-v="gym">강당</button><button data-v="hill">청룡산에서</button><button data-v="top">위에서</button>
 </div>
 <div id="br"><div class="pill"><button id="fs">⛶ 전체화면</button></div><div class="pill"><button id="snap">📷</button></div></div>
 
@@ -1850,7 +1850,8 @@ function frame(now){
 requestAnimationFrame(frame);
 setTimeout(()=>document.getElementById('hint').style.opacity=0, 6000);
 // 성능 표시: 주소 끝 #fps=1 → 화면 왼쪽 위에 초당 장면 수·그리기 횟수 (실제 기기 점검용)
-let fpsN=0, fpsT=performance.now(), FPS=0, WMS=0;   // WMS: 캐릭터 움직임 계산에 쓰는 시간(ms/장면) const statEl = new URLSearchParams(location.hash.slice(1)).has('fps') ? document.body.appendChild(Object.assign(document.createElement('div'),{style:'position:fixed;left:8px;top:120px;z-index:9;font:12px monospace;background:rgba(0,0,0,.7);color:#0f0;padding:4px 8px;border-radius:6px;pointer-events:none'})) : null;
+// WMS: 캐릭터 움직임 계산에 쓰는 시간(ms/장면)
+let fpsN=0, fpsT=performance.now(), FPS=0, WMS=0; const statEl = new URLSearchParams(location.hash.slice(1)).has('fps') ? document.body.appendChild(Object.assign(document.createElement('div'),{style:'position:fixed;left:8px;top:120px;z-index:9;font:12px monospace;background:rgba(0,0,0,.7);color:#0f0;padding:4px 8px;border-radius:6px;pointer-events:none'})) : null;
 window.__stats = ()=>({fps:FPS, calls:renderer.info.render.calls, tris:renderer.info.render.triangles, pr:renderer.getPixelRatio(), w:renderer.domElement.width, h:renderer.domElement.height, walkers:walkers.size, wms:+WMS.toFixed(2), low:LOW, season, hour:+hour.toFixed(1)});
 setInterval(()=>{ const n=performance.now(); FPS=Math.round(fpsN*1000/(n-fpsT)); fpsN=0; fpsT=n; if(statEl){const s=__stats(); statEl.textContent=`${s.fps}fps · 그리기 ${s.calls} · 삼각형 ${(s.tris/1000|0)}k · ${s.w}×${s.h} · ${s.low?'저사양':'보통'}`;} },1000);
 window.__ready = true;
