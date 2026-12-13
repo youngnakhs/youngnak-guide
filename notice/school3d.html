@@ -1984,12 +1984,8 @@ function xmasStep(now){ if(!xmas.visible) return; const t=now/1000;
 const IGW=42, IGH=13.2;   // 도로 글씨처럼 앞뒤로 1.9배 늘려 칠함(비스듬히 봐도 납작해 보이지 않게)
 const igMat=(()=>{ const c=document.createElement('canvas'); c.width=2560; c.height=800; const x=c.getContext('2d'), W=c.width, H=421;
   x.setTransform(1,0,0,800/H,0,0); const FN=f=>`900 ${f}px "Pretendard","Malgun Gothic","Apple SD Gothic Neo","Segoe UI",sans-serif`, txt='@d_n_tdisturb';
-  x.font=FN(100); const f=Math.min(390, (W-110)/(1.17+x.measureText(txt).width/100)); x.font=FN(f); x.textBaseline='middle';
-  const tw=x.measureText(txt).width, S=f*.92, gap=f*.25, X0=(W-(S+gap+tw))/2, Y0=(H-S)/2;
-  x.strokeStyle=x.fillStyle='#fff'; x.lineWidth=S*.12; const r=S*.28, q=x.lineWidth/2;   // 인스타 모양(둥근 네모·동그라미·점)
-  { const L=X0+q, Tt=Y0+q, R=X0+S-q, Bm=Y0+S-q; x.beginPath(); x.moveTo(L+r,Tt); x.arcTo(R,Tt,R,Bm,r); x.arcTo(R,Bm,L,Bm,r); x.arcTo(L,Bm,L,Tt,r); x.arcTo(L,Tt,R,Tt,r); x.closePath(); x.stroke(); }
-  x.beginPath(); x.arc(X0+S/2,Y0+S/2,S*.22,0,7); x.stroke(); x.beginPath(); x.arc(X0+S*.75,Y0+S*.25,S*.06,0,7); x.fill();
-  x.fillText(txt,X0+S+gap,H/2+f*.04);
+  x.font=FN(100); const f=Math.min(390, (W-110)/(x.measureText(txt).width/100)); x.font=FN(f); x.textBaseline='middle'; x.textAlign='center';
+  x.fillStyle='#fff'; x.fillText(txt,W/2,H/2+f*.04);   // 12-13 사용자 요청: 인스타 로고는 뺌
   const t=new T.CanvasTexture(c); t.anisotropy=8;
   return new T.MeshLambertMaterial({map:t,emissiveMap:t,transparent:true,opacity:.95,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}); })();
 const ig=new T.Mesh(new T.PlaneGeometry(IGW,IGH).rotateX(-Math.PI/2), igMat); ig.renderOrder=2; ig.receiveShadow=true;
