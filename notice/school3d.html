@@ -52,6 +52,13 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 button{touch-action:manipulation}
 #crowd{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:9px 18px;font-size:14px;display:none;gap:8px}
 #crowd b{font-size:17px;color:var(--acc)}
+#letter{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(24,18,22,.5);z-index:1000;padding:14px}
+#letter.on{display:flex;animation:lfade 1.2s ease}
+@keyframes lfade{0%{opacity:0}100%{opacity:1}}
+#letter .paper{position:relative;background:#fbf6ec;color:#2f2a26;width:100%;max-width:540px;max-height:88vh;overflow:auto;padding:40px 30px 30px;border-radius:3px;box-shadow:0 12px 44px rgba(0,0,0,.38);
+  font-family:"Nanum Myeongjo","AppleMyungjo","Batang","Noto Serif KR",serif;font-size:15.5px;line-height:1.95;word-break:keep-all;touch-action:pan-y;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text}
+#letter p{margin:0 0 1.25em} #letter p:last-child{margin-bottom:0} #letter .big{font-weight:700;color:var(--acc);letter-spacing:.3px;margin-top:1.8em}
+#letter .x{position:absolute;top:6px;right:8px;width:38px;height:38px;padding:0;background:none;color:#8a8077;font-size:18px;box-shadow:none}
 #plane{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 8px 8px 18px;font-size:15px;display:none;gap:10px;z-index:5;width:max-content;max-width:92vw;line-height:1.4;animation:plpop .5s ease}
 @keyframes plpop{0%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%)}}
 #plane a{flex:none}
@@ -103,6 +110,17 @@ button{touch-action:manipulation}
   <p style="font-size:11.5px;color:#57524b">끌기: 돌리기 · 오른쪽 끌기: 옮기기 · 휠/두 손가락: 확대</p>
 </div>
 <div id="hint">끌어서 돌려 보세요</div>
+<div id="letter"><div class="paper"><button class="x" id="letterX" aria-label="닫기">✕</button>
+<p>이 학교에서 보낸 3년, 참 많은 순간이 있었습니다.<br>처음 영락고 교실 문을 열던 3월부터 세 번째 겨울을 맞은 지금까지, 여러분과 함께했던 시간들. 누군가는 처음 교복을 입고 이 학교에 왔고, 누군가는 3년 내내 같은 자리를 지켰습니다. 잘 풀린 날에는 같이 웃었고, 안 풀린 날에는 서로를 챙겼습니다.</p>
+<p>쉽지만은 않았던 3년.<br>때로는 점수가 마음처럼 나오지 않았고, 때로는 하루를 버티는 것만으로도 벅찼습니다. 그래도 그만두지 않았기에 다시 책을 펼 수 있었고, 옆에 누군가 있었기에 끝까지 올 수 있었습니다.</p>
+<p>그리고 마침내 찾아온 마지막 12월.<br>마지막 시험이 끝나고, 여러분은 한 해를 돌아보는 글에 각자의 1년을 적었습니다.<br>매일 교실 문을 열고 들어와 준 여러분, 수업 시간마다 제 앞에 앉아 있던 여러분. 제 3년은 여러분이 만든 3년입니다.</p>
+<p>돌아보면 그냥 지나간 날은 없었습니다.<br>제주에서 함께 걸었던 날도, 시험을 앞두고 계획표를 붙잡고 버티던 날도, 별일 없이 그냥 웃기만 했던 날도. 그 시간들이 모여 제게 영락고에서의 3년을 오래 남을 시간으로 만들었습니다.</p>
+<p>저는 올해를 끝으로 영락고를 떠납니다.<br>여러분은 이 학교에 남아 다음 학년으로, 그리고 각자의 다음 자리로 올라갑니다.</p>
+<p>담임으로, 통합사회와 정치 시간에, 복도와 교실에서 만난 모든 여러분.<br>3년 동안 함께해 주어서 고맙습니다.</p>
+<p>여러분이 있었기에 가능했던 시간들.<br>우리의 3년, 그리고 오래 기억할 영락고.</p>
+<p class="big">2024–2026, 영락고 여러분.</p>
+<p>함께해 주어서 고맙습니다.</p>
+</div></div>
 <div id="plane" class="pill">✈️ 비밀 발견! 본관 창가에서 종이비행기 날리기<a id="planeGo" href="plane.html">가기</a><button id="planeX" aria-label="닫기">✕</button></div>
 <div id="crowd" class="pill">🧑‍🎓 설문을 마친 <b id="crowdN">0</b>명이 운동장에 모였어요</div>
 <div id="zoom"><div class="pill"><button id="zin">＋</button><button id="zout">－</button></div></div>
@@ -1889,9 +1907,13 @@ if(ME){ let n=0, tLast=0, down=null; const el=renderer.domElement, rc2=new T.Ray
   el.addEventListener('pointerdown',e=>{ down=[e.clientX,e.clientY,performance.now()]; });
   el.addEventListener('pointerup',e=>{ if(!down) return; const [x,y,t]=down; down=null;
     if(Math.hypot(e.clientX-x,e.clientY-y)>10 || performance.now()-t>500) return;   // 끌기·길게 누르기는 톡이 아님
+    if(countTap()%100===0) document.getElementById('letter').classList.add('on');   // 100번째 톡마다 편지(12-13, 안내 없음)
     m2.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); rc2.setFromCamera(m2,camera); act(rc2.ray); if(!hitSchool(rc2.ray)) return;
     const now=performance.now(); n = now-tLast<2500 ? n+1 : 1; tLast=now;
     if(n>=3){ n=0; document.getElementById('plane').style.display='flex'; } });
+  let TAPS=0; try{ TAPS=+localStorage.getItem('yrgo3d_taps')||0; }catch(_){}
+  const countTap=()=>{ TAPS++; try{ localStorage.setItem('yrgo3d_taps',TAPS); }catch(_){} return TAPS; };   // 이 기기에서 누른 횟수(다시 들어와도 이어서 셈)
+  document.getElementById('letterX').onclick=()=>document.getElementById('letter').classList.remove('on');
   document.getElementById('planeGo').href='plane.html#me='+encodeURIComponent(ME);
   document.getElementById('planeX').onclick=()=>document.getElementById('plane').style.display='none';
   window.__tapSchool=(x,y)=>{ m2.set(x/innerWidth*2-1, -(y/innerHeight)*2+1); rc2.setFromCamera(m2,camera); return hitSchool(rc2.ray); };
