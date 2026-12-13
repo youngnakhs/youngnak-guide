@@ -52,7 +52,6 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 button{touch-action:manipulation}
 #crowd{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:9px 18px;font-size:14px;display:none;gap:8px}
 #crowd b{font-size:17px;color:var(--acc)}
-#act{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);padding:8px 16px;font-size:13.5px;display:none;white-space:nowrap;transition:opacity .8s}
 #plane{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 8px 8px 18px;font-size:15px;display:none;gap:10px;z-index:5;width:max-content;max-width:92vw;line-height:1.4;animation:plpop .5s ease}
 @keyframes plpop{0%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%)}}
 #plane a{flex:none}
@@ -73,7 +72,6 @@ button{touch-action:manipulation}
   button{padding:6px 9px;font-size:13px}
   #shots{left:10px;right:10px;transform:none;bottom:10px;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
   #bl{bottom:62px;left:10px} #br{bottom:62px;right:10px}
-  #act{bottom:152px;font-size:12.5px;padding:7px 13px}
   #crowd{top:auto;bottom:112px;font-size:12.5px;white-space:nowrap;padding:7px 13px} #crowd b{font-size:15px}
   #panel{left:10px;right:10px;width:auto;top:150px}
 }
@@ -106,7 +104,6 @@ button{touch-action:manipulation}
 </div>
 <div id="hint">끌어서 돌려 보세요</div>
 <div id="plane" class="pill">✈️ 비밀 발견! 본관 창가에서 종이비행기 날리기<a id="planeGo" href="plane.html">가기</a><button id="planeX" aria-label="닫기">✕</button></div>
-<div id="act" class="pill"></div>
 <div id="crowd" class="pill">🧑‍🎓 설문을 마친 <b id="crowdN">0</b>명이 운동장에 모였어요</div>
 <div id="zoom"><div class="pill"><button id="zin">＋</button><button id="zout">－</button></div></div>
 <div id="bl"><div id="scale" class="pill"><span id="scalet">100 m</span><i id="scalei" style="width:80px"></i></div>
@@ -1830,10 +1827,10 @@ else { if(ME) addWalker(ME, 0, true); pollWalkers(); setInterval(pollWalkers, 60
 
 // ---------- 설문 마친 학생: 화면 톡 → 내 캐릭터가 계절 놀이 (12-13) ----------
 // 겨울 눈덩이 · 여름 물총 · 봄 꽃잎 · 가을 낙엽. 맞은 친구는 펄쩍 뛰며 한마디 하고 비켜서고, 가끔 나에게 되받아 던짐
-const ACT={winter:{hint:'❄️ 화면을 톡 누르면 내 캐릭터가 눈덩이를 던져요', say:['앗 차가워!','누구야!!','눈싸움이다!','목에 들어갔어 ㅋㅋ'], back:.4},
-  summer:{hint:'💦 화면을 톡 누르면 내 캐릭터가 물총을 쏴요', say:['으악 젖었어!','시원하다~','물총 어디서 났어?!','나도 쏠 거야!'], back:.4},
-  spring:{hint:'🌸 화면을 톡 누르면 내 캐릭터가 꽃잎을 뿌려요', say:['꽃잎이다!','머리에 꽃 붙었어 ㅋㅋ','봄이다~'], back:.25},
-  autumn:{hint:'🍂 화면을 톡 누르면 내 캐릭터가 낙엽을 던져요', say:['낙엽 폭탄이다!','머리에 붙었어 ㅋㅋ','가을이다~'], back:.3}};
+const ACT={winter:{say:['앗 차가워!','누구야!!','눈싸움이다!','목에 들어갔어 ㅋㅋ'], back:.4},
+  summer:{say:['으악 젖었어!','시원하다~','물총 어디서 났어?!','나도 쏠 거야!'], back:.4},
+  spring:{say:['꽃잎이다!','머리에 꽃 붙었어 ㅋㅋ','봄이다~'], back:.25},
+  autumn:{say:['낙엽 폭탄이다!','머리에 붙었어 ㅋㅋ','가을이다~'], back:.3}};
 // 캐릭터를 실제보다 크게 그려서(2.1×3.15m) 던지는 것도 그만큼 크게
 const MAXP=320, pMesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,1), new T.MeshLambertMaterial({transparent:true,opacity:.92}), MAXP);
 pMesh.setColorAt(0,new T.Color()); pMesh.count=0; pMesh.frustumCulled=false; scene.add(pMesh);
@@ -1856,12 +1853,11 @@ function hitNear(x,z,shot){ if(shot.done) return; let best=null, bd=1.6;
   if(!best.talk){ const [wx,wz]=wPos(best), dx=(wx-x)||.1, dz=wz-z, l=Math.hypot(dx,dz), ex=dx/l*4, ez=dz/l*4;   // 맞은 반대쪽으로 4m 비켜섬
     best.tu=clU(best.u+Math.cos(fAng)*ex+Math.sin(fAng)*ez); best.tv=clV(best.v-Math.sin(fAng)*ex+Math.cos(fAng)*ez); best.wait=0; }
   if(me && shot.src===me && Math.random()<A.back) setTimeout(()=>{ const [mx,mz]=wPos(me); throwFrom(best,mx,mz); }, 900+Math.random()*600); }
-let lastAct=0, actHint=null; const HITS=[];
+let lastAct=0; const HITS=[];
 function act(ray){ const me=walkers.get(ME); if(!me) return; const now=performance.now(); if(now-lastAct<350) return; lastAct=now;
   const [mx,mz]=wPos(me); let tx=mx+ray.direction.x*100, tz=mz+ray.direction.z*100;
   if(ray.direction.y<-1e-3){ const t=(D.level-ray.origin.y)/ray.direction.y; tx=ray.origin.x+ray.direction.x*t; tz=ray.origin.z+ray.direction.z*t; }   // 누른 곳의 땅
-  const dx=tx-mx, dz=tz-mz, L=Math.hypot(dx,dz)||1, k=L>40?40/L:L<3?3/L:1; throwFrom(me, mx+dx*k, mz+dz*k);   // 3~40m
-  if(actHint){ actHint.style.opacity=0; actHint=null; } }
+  const dx=tx-mx, dz=tz-mz, L=Math.hypot(dx,dz)||1, k=L>40?40/L:L<3?3/L:1; throwFrom(me, mx+dx*k, mz+dz*k); }   // 3~40m
 function actStep(dt){
   for(let i=parts.length-1;i>=0;i--){ const p=parts[i];
     if(p.delay>0){ p.delay-=dt; continue; }
@@ -1881,8 +1877,6 @@ function actStep(dt){
   for(let i=reacts.length-1;i>=0;i--){ const r=reacts[i]; r.t-=dt; if(r.t<=0){ r.el.remove(); reacts.splice(i,1); continue; }
     const [x,z]=wPos(r.w); v3.set(x,D.level+4.6,z).project(camera); r.el.style.display=v3.z>1?'none':'';
     r.el.style.transform=`translate(${((v3.x+1)/2*innerWidth)|0}px,${((1-v3.y)/2*innerHeight)|0}px) translate(-50%,-100%)`; } }
-if(ME) setTimeout(()=>{ if(!walkers.get(ME)) return; actHint=document.getElementById('act'); actHint.textContent=(ACT[season]||ACT.winter).hint; actHint.style.display='flex';
-  setTimeout(()=>{ if(actHint){ actHint.style.opacity=0; actHint=null; } }, 12000); }, 2500);
 window.__act={hits:()=>HITS, parts:()=>parts.length, reacts:()=>reacts.map(r=>r.el.textContent), step:t=>{ for(let i=0;i<t/.05;i++) actStep(.05); },   // 시험용(헤드리스는 느려서 빨리 감기)
   near:()=>{ const me=walkers.get(ME), [mx,mz]=wPos(me); let b=null, bd=1e9; for(const w of WL){ if(w===me) continue; const [x,z]=wPos(w), d=Math.hypot(x-mx,z-mz); if(d<bd){bd=d;b=[x,z];} } return b; },
   at:(x,z)=>throwFrom(walkers.get(ME),x,z)};
