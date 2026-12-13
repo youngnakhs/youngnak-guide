@@ -52,6 +52,7 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 button{touch-action:manipulation}
 #crowd{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:9px 18px;font-size:14px;display:none;gap:8px}
 #crowd b{font-size:17px;color:var(--acc)}
+#act{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);padding:8px 16px;font-size:13.5px;display:none;white-space:nowrap;transition:opacity .8s}
 #plane{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 8px 8px 18px;font-size:15px;display:none;gap:10px;z-index:5;width:max-content;max-width:92vw;line-height:1.4;animation:plpop .5s ease}
 @keyframes plpop{0%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%)}}
 #plane a{flex:none}
@@ -72,6 +73,7 @@ button{touch-action:manipulation}
   button{padding:6px 9px;font-size:13px}
   #shots{left:10px;right:10px;transform:none;bottom:10px;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
   #bl{bottom:62px;left:10px} #br{bottom:62px;right:10px}
+  #act{bottom:152px;font-size:12.5px;padding:7px 13px}
   #crowd{top:auto;bottom:112px;font-size:12.5px;white-space:nowrap;padding:7px 13px} #crowd b{font-size:15px}
   #panel{left:10px;right:10px;width:auto;top:150px}
 }
@@ -104,6 +106,7 @@ button{touch-action:manipulation}
 </div>
 <div id="hint">끌어서 돌려 보세요</div>
 <div id="plane" class="pill">✈️ 비밀 발견! 본관 창가에서 종이비행기 날리기<a id="planeGo" href="plane.html">가기</a><button id="planeX" aria-label="닫기">✕</button></div>
+<div id="act" class="pill"></div>
 <div id="crowd" class="pill">🧑‍🎓 설문을 마친 <b id="crowdN">0</b>명이 운동장에 모였어요</div>
 <div id="zoom"><div class="pill"><button id="zin">＋</button><button id="zout">－</button></div></div>
 <div id="bl"><div id="scale" class="pill"><span id="scalet">100 m</span><i id="scalei" style="width:80px"></i></div>
@@ -1800,7 +1803,7 @@ function stepWalkers(dt, now){
       else { const s=Math.min(L,w.spd*dt); w.u+=du/L*s; w.v+=dv/L*s; moving=true;
         const wx=Math.cos(fAng)*du-Math.sin(fAng)*dv, wz=Math.sin(fAng)*du+Math.cos(fAng)*dv; w.left = wx*camR.x+wz*camR.z < 0; } }
     const [x,z]=fieldXZ(w.u,w.v), fr = moving ? 1+(((now/170+w.ph)|0)%2) : 0, k=w.idx*3;
-    const hop = moving ? Math.abs(Math.sin(now/170+w.ph))*.12 : 0;
+    const hop = (moving ? Math.abs(Math.sin(now/170+w.ph))*.12 : 0) + (w.jump>0 ? (w.jump-=dt, Math.sin(Math.max(0,w.jump)/.5*Math.PI)*.9) : 0);   // jump=맞았을 때
     iPos[k]=x; iPos[k+1]=D.level+.05+hop; iPos[k+2]=z; iCell[k+2]=(w.left?3:0)+fr;
     BM.makeTranslation(x, D.level+.06, z); blobs.setMatrixAt(w.idx, BM);
     if(w.id===ME){ meRing.position.set(x, D.level+.07, z);
@@ -1823,7 +1826,66 @@ function pollWalkers(){
 const DEMO=+new URLSearchParams(location.hash.slice(1)).get('demo')||0;   // 미리보기용: #demo=40 → 가짜 캐릭터(서버와 무관)
 if(DEMO){ for(let i=0;i<DEMO;i++){ const id=ME&&i===0?ME:Math.floor(Math.random()*0xffffffff).toString(16).padStart(8,'0'); addWalker(id, 1+(i%2), false); }
   document.getElementById('crowd').style.display='flex'; document.getElementById('crowdN').textContent=DEMO; }
-else { pollWalkers(); setInterval(pollWalkers, 60000); }
+else { if(ME) addWalker(ME, 0, true); pollWalkers(); setInterval(pollWalkers, 60000); }
+
+// ---------- 설문 마친 학생: 화면 톡 → 내 캐릭터가 계절 놀이 (12-13) ----------
+// 겨울 눈덩이 · 여름 물총 · 봄 꽃잎 · 가을 낙엽. 맞은 친구는 펄쩍 뛰며 한마디 하고 비켜서고, 가끔 나에게 되받아 던짐
+const ACT={winter:{hint:'❄️ 화면을 톡 누르면 내 캐릭터가 눈덩이를 던져요', say:['앗 차가워!','누구야!!','눈싸움이다!','목에 들어갔어 ㅋㅋ'], back:.4},
+  summer:{hint:'💦 화면을 톡 누르면 내 캐릭터가 물총을 쏴요', say:['으악 젖었어!','시원하다~','물총 어디서 났어?!','나도 쏠 거야!'], back:.4},
+  spring:{hint:'🌸 화면을 톡 누르면 내 캐릭터가 꽃잎을 뿌려요', say:['꽃잎이다!','머리에 꽃 붙었어 ㅋㅋ','봄이다~'], back:.25},
+  autumn:{hint:'🍂 화면을 톡 누르면 내 캐릭터가 낙엽을 던져요', say:['낙엽 폭탄이다!','머리에 붙었어 ㅋㅋ','가을이다~'], back:.3}};
+// 캐릭터를 실제보다 크게 그려서(2.1×3.15m) 던지는 것도 그만큼 크게
+const MAXP=320, pMesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,1), new T.MeshLambertMaterial({transparent:true,opacity:.92}), MAXP);
+pMesh.setColorAt(0,new T.Color()); pMesh.count=0; pMesh.frustumCulled=false; scene.add(pMesh);
+const parts=[], reacts=[], _aq=new T.Quaternion(), _as=new T.Vector3(), _ap=new T.Vector3(), _ae=new T.Euler(), _ac=new T.Color(), _am=new T.Matrix4();
+const wPos=w=>fieldXZ(w.u,w.v), clU=u=>Math.max(-FU,Math.min(FU,u)), clV=v=>Math.max(-FV,Math.min(FV,v));
+function throwFrom(src, tx, tz){   // src 캐릭터가 땅 위 (tx,tz)로 던짐(포물선)
+  const [sx,sz]=wPos(src), sy=D.level+2.2, shot={src,done:false}, L=Math.hypot(tx-sx,tz-sz), G=9.8;
+  src.left=(tx-sx)*camR.x+(tz-sz)*camR.z<0; if(!src.talk) src.wait=Math.max(src.wait,.9);
+  const ball=(t,jx,jz,o)=>{ if(parts.length<MAXP) parts.push(Object.assign({x:sx,y:sy,z:sz,vx:(tx+jx-sx)/t,vy:(D.level-sy)/t+.5*G*t,vz:(tz+jz-sz)/t,G,shot,delay:0},o)); };
+  if(season==='winter') ball(.35+L/16,0,0,{k:'snow',s:.95,c:'#eef4ff'});
+  else if(season==='summer') for(let i=0;i<14;i++) ball(.25+L/22,(Math.random()-.5)*.6,(Math.random()-.5)*.6,{k:'drop',s:.32+Math.random()*.14,c:'#5fb6ee',delay:i*.035});
+  else { const pal=season==='spring'?['#f6b8c8','#f9d3dc','#f1a2b8']:['#d9622b','#e8a23a','#b8452c','#c9822e'];
+    for(let i=0;i<7;i++) ball(.4+L/14,(Math.random()-.5)*3,(Math.random()-.5)*3,{k:'leaf',s:.8,c:pal[i%pal.length],rx:Math.random()*6,ry:Math.random()*6,spin:3+Math.random()*4}); } }
+function say(w,text){ const el=document.createElement('div'); el.className='bub'; el.textContent=text; document.body.appendChild(el); reacts.push({w,el,t:1.8}); }
+function hitNear(x,z,shot){ if(shot.done) return; let best=null, bd=1.6;
+  for(const w of WL){ if(w===shot.src) continue; const [wx,wz]=wPos(w), d=Math.hypot(wx-x,wz-z); if(d<bd){ bd=d; best=w; } }
+  if(!best) return; shot.done=true; HITS.push(best===walkers.get(ME)?'me':'friend'); const A=ACT[season]||ACT.winter, me=walkers.get(ME);
+  best.jump=.5; say(best, best===me ? '앗!' : A.say[Math.random()*A.say.length|0]);
+  if(best===me) return;
+  if(!best.talk){ const [wx,wz]=wPos(best), dx=(wx-x)||.1, dz=wz-z, l=Math.hypot(dx,dz), ex=dx/l*4, ez=dz/l*4;   // 맞은 반대쪽으로 4m 비켜섬
+    best.tu=clU(best.u+Math.cos(fAng)*ex+Math.sin(fAng)*ez); best.tv=clV(best.v-Math.sin(fAng)*ex+Math.cos(fAng)*ez); best.wait=0; }
+  if(me && shot.src===me && Math.random()<A.back) setTimeout(()=>{ const [mx,mz]=wPos(me); throwFrom(best,mx,mz); }, 900+Math.random()*600); }
+let lastAct=0, actHint=null; const HITS=[];
+function act(ray){ const me=walkers.get(ME); if(!me) return; const now=performance.now(); if(now-lastAct<350) return; lastAct=now;
+  const [mx,mz]=wPos(me); let tx=mx+ray.direction.x*100, tz=mz+ray.direction.z*100;
+  if(ray.direction.y<-1e-3){ const t=(D.level-ray.origin.y)/ray.direction.y; tx=ray.origin.x+ray.direction.x*t; tz=ray.origin.z+ray.direction.z*t; }   // 누른 곳의 땅
+  const dx=tx-mx, dz=tz-mz, L=Math.hypot(dx,dz)||1, k=L>40?40/L:L<3?3/L:1; throwFrom(me, mx+dx*k, mz+dz*k);   // 3~40m
+  if(actHint){ actHint.style.opacity=0; actHint=null; } }
+function actStep(dt){
+  for(let i=parts.length-1;i>=0;i--){ const p=parts[i];
+    if(p.delay>0){ p.delay-=dt; continue; }
+    if(p.rest!==undefined){ p.rest-=dt; if(p.rest<=0) parts.splice(i,1); continue; }
+    p.vy-=p.G*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.z+=p.vz*dt; if(p.spin) p.rx+=p.spin*dt;
+    if(p.y>D.level+p.s*.5) continue;
+    p.y=D.level+p.s*.3; if(p.shot) hitNear(p.x,p.z,p.shot);
+    if(p.k==='leaf'){ p.rest=2.5; continue; }
+    if(p.k==='snow') for(let j=0;j<8;j++){ const a=j/8*6.283; parts.push({k:'bit',x:p.x,y:p.y+.2,z:p.z,vx:Math.cos(a)*2,vy:2+Math.random()*2,vz:Math.sin(a)*2,G:9.8,s:.32,c:'#ffffff',delay:0}); }   // 눈덩이 부서짐
+    parts.splice(i,1); }
+  let n=0;
+  for(const p of parts){ if(p.delay>0) continue; if(n>=MAXP) break;
+    const sh=p.rest!==undefined?Math.min(1,p.rest/.6):1;
+    if(p.k==='leaf'){ _aq.setFromEuler(_ae.set(p.rx,p.ry,0)); _as.set(p.s,p.s*.2,p.s*.75).multiplyScalar(sh); } else { _aq.identity(); _as.setScalar(p.s*sh); }
+    _am.compose(_ap.set(p.x,p.y,p.z),_aq,_as); pMesh.setMatrixAt(n,_am); pMesh.setColorAt(n,_ac.set(p.c)); n++; }
+  pMesh.count=n; if(n){ pMesh.instanceMatrix.needsUpdate=true; pMesh.instanceColor.needsUpdate=true; }
+  for(let i=reacts.length-1;i>=0;i--){ const r=reacts[i]; r.t-=dt; if(r.t<=0){ r.el.remove(); reacts.splice(i,1); continue; }
+    const [x,z]=wPos(r.w); v3.set(x,D.level+4.6,z).project(camera); r.el.style.display=v3.z>1?'none':'';
+    r.el.style.transform=`translate(${((v3.x+1)/2*innerWidth)|0}px,${((1-v3.y)/2*innerHeight)|0}px) translate(-50%,-100%)`; } }
+if(ME) setTimeout(()=>{ if(!walkers.get(ME)) return; actHint=document.getElementById('act'); actHint.textContent=(ACT[season]||ACT.winter).hint; actHint.style.display='flex';
+  setTimeout(()=>{ if(actHint){ actHint.style.opacity=0; actHint=null; } }, 12000); }, 2500);
+window.__act={hits:()=>HITS, parts:()=>parts.length, reacts:()=>reacts.map(r=>r.el.textContent), step:t=>{ for(let i=0;i<t/.05;i++) actStep(.05); },   // 시험용(헤드리스는 느려서 빨리 감기)
+  near:()=>{ const me=walkers.get(ME), [mx,mz]=wPos(me); let b=null, bd=1e9; for(const w of WL){ if(w===me) continue; const [x,z]=wPos(w), d=Math.hypot(x-mx,z-mz); if(d<bd){bd=d;b=[x,z];} } return b; },
+  at:(x,z)=>throwFrom(walkers.get(ME),x,z)};
 
 // ---------- 설문 마친 학생(#me 있음): 학교 건물을 3번 톡톡 → 종이비행기 (12-13) ----------
 if(ME){ let n=0, tLast=0, down=null; const el=renderer.domElement, rc2=new T.Raycaster(), m2=new T.Vector2(), pt=new T.Vector3(), SL=Object.values(SCH);
@@ -1833,7 +1895,7 @@ if(ME){ let n=0, tLast=0, down=null; const el=renderer.domElement, rc2=new T.Ray
   el.addEventListener('pointerdown',e=>{ down=[e.clientX,e.clientY,performance.now()]; });
   el.addEventListener('pointerup',e=>{ if(!down) return; const [x,y,t]=down; down=null;
     if(Math.hypot(e.clientX-x,e.clientY-y)>10 || performance.now()-t>500) return;   // 끌기·길게 누르기는 톡이 아님
-    m2.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); rc2.setFromCamera(m2,camera); if(!hitSchool(rc2.ray)) return;
+    m2.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); rc2.setFromCamera(m2,camera); act(rc2.ray); if(!hitSchool(rc2.ray)) return;
     const now=performance.now(); n = now-tLast<2500 ? n+1 : 1; tLast=now;
     if(n>=3){ n=0; document.getElementById('plane').style.display='flex'; } });
   document.getElementById('planeGo').href='plane.html#me='+encodeURIComponent(ME);
@@ -1863,7 +1925,7 @@ function frame(now){
     if(tourT>7){ tourT=0; tourI=(tourI+1)%TOUR.length; go(TOUR[tourI],2200); } }
   if(snow.visible){ const a=snow.geometry.attributes.position; for(let i=0;i<a.count;i++){ let y=a.getY(i)-dt*(6+(i%7)); if(y<0) y+=170; a.setY(i,y); a.setX(i,a.getX(i)+Math.sin(now/1500+i)*dt*.8);} a.needsUpdate=true; }
   if(petals.visible){ const a=petals.geometry.attributes.position; for(let i=0;i<a.count;i++){ let y=a.getY(i)-dt*(2+(i%5)*.6); if(y<0) y+=170; a.setY(i,y); a.setX(i,a.getX(i)+Math.sin(now/900+i)*dt*2.2);} a.needsUpdate=true; }
-  fpsN++; const wt0=performance.now(); stepWalkers(dt, now); WMS=WMS*.95+(performance.now()-wt0)*.05; controls.update();
+  fpsN++; const wt0=performance.now(); stepWalkers(dt, now); actStep(dt); WMS=WMS*.95+(performance.now()-wt0)*.05; controls.update();
   if(shadowDirty && now-shadowAt > (playing?400:0)){ renderer.shadowMap.needsUpdate=true; shadowDirty=false; shadowAt=now; }
   adapt(dt); renderer.render(scene,camera); placeLabels(); scaleBar();
   requestAnimationFrame(frame);
