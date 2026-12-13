@@ -52,6 +52,10 @@ html,body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-we
 button{touch-action:manipulation}
 #crowd{position:fixed;left:50%;top:84px;transform:translateX(-50%);padding:9px 18px;font-size:14px;display:none;gap:8px}
 #crowd b{font-size:17px;color:var(--acc)}
+#plane{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 8px 8px 18px;font-size:15px;display:none;gap:10px;z-index:5;width:max-content;max-width:92vw;line-height:1.4;animation:plpop .5s ease}
+@keyframes plpop{0%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%)}}
+#plane a{flex:none}
+#plane a{background:var(--acc);color:#fff;border-radius:999px;padding:8px 14px;text-decoration:none;font-weight:600}
 #crowd .new{animation:pop 1.2s ease}
 @keyframes pop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
 .lab.me{transform:none;background:#ffd84d;color:#3b2a00;font-size:15px;padding:5px 12px;animation:bob 1s ease-in-out infinite}
@@ -99,6 +103,7 @@ button{touch-action:manipulation}
   <p style="font-size:11.5px;color:#57524b">끌기: 돌리기 · 오른쪽 끌기: 옮기기 · 휠/두 손가락: 확대</p>
 </div>
 <div id="hint">끌어서 돌려 보세요</div>
+<div id="plane" class="pill">✈️ 비밀 발견! 본관 창가에서 종이비행기 날리기<a id="planeGo" href="plane.html">가기</a><button id="planeX" aria-label="닫기">✕</button></div>
 <div id="crowd" class="pill">🧑‍🎓 설문을 마친 <b id="crowdN">0</b>명이 운동장에 모였어요</div>
 <div id="zoom"><div class="pill"><button id="zin">＋</button><button id="zout">－</button></div></div>
 <div id="bl"><div id="scale" class="pill"><span id="scalet">100 m</span><i id="scalei" style="width:80px"></i></div>
@@ -1819,6 +1824,22 @@ const DEMO=+new URLSearchParams(location.hash.slice(1)).get('demo')||0;   // 미
 if(DEMO){ for(let i=0;i<DEMO;i++){ const id=ME&&i===0?ME:Math.floor(Math.random()*0xffffffff).toString(16).padStart(8,'0'); addWalker(id, 1+(i%2), false); }
   document.getElementById('crowd').style.display='flex'; document.getElementById('crowdN').textContent=DEMO; }
 else { pollWalkers(); setInterval(pollWalkers, 60000); }
+
+// ---------- 설문 마친 학생(#me 있음): 학교 건물을 3번 톡톡 → 종이비행기 (12-13) ----------
+if(ME){ let n=0, tLast=0, down=null; const el=renderer.domElement, rc2=new T.Raycaster(), m2=new T.Vector2(), pt=new T.Vector3(), SL=Object.values(SCH);
+  const inP=(p,x,z)=>{ let c=false; for(let i=0,j=p.length-1;i<p.length;j=i++){ const [xi,zi]=p[i],[xj,zj]=p[j]; if((zi>z)!==(zj>z) && x<(xj-xi)*(z-zi)/(zj-zi)+xi) c=!c; } return c; };
+  // 화면에서 누른 곳으로 광선을 1.5m씩 따라가 학교 건물 안에 처음 들어가면 맞음(앞을 가린 아파트는 무시 — 숨은 장치라 넉넉히)
+  const hitSchool=ray=>{ for(let d=0; d<2500; d+=1.5){ ray.at(d,pt); if(pt.y<D.level-2) break; for(const s of SL) if(pt.y<s.top && inP(s.p,pt.x,pt.z)) return true; } return false; };
+  el.addEventListener('pointerdown',e=>{ down=[e.clientX,e.clientY,performance.now()]; });
+  el.addEventListener('pointerup',e=>{ if(!down) return; const [x,y,t]=down; down=null;
+    if(Math.hypot(e.clientX-x,e.clientY-y)>10 || performance.now()-t>500) return;   // 끌기·길게 누르기는 톡이 아님
+    m2.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); rc2.setFromCamera(m2,camera); if(!hitSchool(rc2.ray)) return;
+    const now=performance.now(); n = now-tLast<2500 ? n+1 : 1; tLast=now;
+    if(n>=3){ n=0; document.getElementById('plane').style.display='flex'; } });
+  document.getElementById('planeGo').href='plane.html#me='+encodeURIComponent(ME);
+  document.getElementById('planeX').onclick=()=>document.getElementById('plane').style.display='none';
+  window.__tapSchool=(x,y)=>{ m2.set(x/innerWidth*2-1, -(y/innerHeight)*2+1); rc2.setFromCamera(m2,camera); return hitSchool(rc2.ray); };
+}
 
 // ---------- 루프 ----------
 const Q=new URLSearchParams(location.hash.slice(1));
