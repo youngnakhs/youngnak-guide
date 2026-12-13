@@ -57,6 +57,7 @@ button{touch-action:manipulation}
 @keyframes lfade{0%{opacity:0}100%{opacity:1}}
 #letter .paper{position:relative;background:#fbf6ec;color:#2f2a26;width:100%;max-width:540px;max-height:88vh;overflow:auto;padding:40px 30px 30px;border-radius:3px;box-shadow:0 12px 44px rgba(0,0,0,.38);
   font-family:"Nanum Myeongjo","AppleMyungjo","Batang","Noto Serif KR",serif;font-size:15.5px;line-height:1.95;word-break:keep-all;touch-action:pan-y;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text}
+@keyframes pflash{0%{background:#fff}100%{background:rgba(20,16,18,.62)}}
 #letter p{margin:0 0 1.25em} #letter p:last-child{margin-bottom:0} #letter .big{font-weight:700;color:var(--acc);letter-spacing:.3px;margin-top:1.8em}
 #letter .x{position:absolute;top:6px;right:8px;width:38px;height:38px;padding:0;background:none;color:#8a8077;font-size:18px;box-shadow:none}
 #plane{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 8px 8px 18px;font-size:15px;display:none;gap:10px;z-index:5;width:max-content;max-width:92vw;line-height:1.4;animation:plpop .5s ease}
@@ -1601,6 +1602,7 @@ function setSeason(sn){
   col.needsUpdate=true;
   snow.visible = sn==='winter'; petals.visible = sn==='spring'; redrawWalkers(); shadowDirty = true;
   document.querySelectorAll('#seasons button').forEach(b=>b.classList.toggle('on',b.dataset.s===sn));
+  xmasVis(); igPaint();
 }
 
 // ---------- 빛과 시간 ----------
@@ -1621,7 +1623,7 @@ function setTime(h){
   hemi.intensity = .28 + .5*day; hemi.color = lerpC('#3a4a78','#dfe7f2',day); hemi.groundColor = lerpC('#1c1c28','#8a7f70',day);
   moon.intensity = (1-day)*.35;
   const night = 1-Math.max(0,Math.min(1,(el+.02)/.18)); DAYF = .4+.6*(1-night);
-  walkersLight(); shadowDirty = true;
+  NIGHT=night; xmasVis(); igPaint(); walkersLight(); shadowDirty = true;
   for(const k in wallMats) wallMats[k].emissiveIntensity = night*.95 + low*.1;
   if(cardMat) cardMat.emissiveIntensity = .1 + night*.4;   // 밤엔 조명 받은 현수막처럼
   bulbMat.color = lerpC('#5c5a52','#ffe0a0',night); glow.material.opacity = night*.9;
@@ -1696,6 +1698,7 @@ const WALK_API = 'https://script.google.com/macros/s/AKfycbzIPxX5tJGc6edlm1h5XLi
 const ME = new URLSearchParams(location.hash.slice(1)).get('me') || '';
 let DAYF = 1;
 const walkers = new Map();
+const TID='__t';   // 12-13 선생님 캐릭터(안경·짧은 머리·남색 재킷)
 const CLOTH = {   // 계절별 옷: 겨울 패딩 / 봄·가을 교복 겉옷 / 여름 셔츠
   winter:['#1e2230','#2a2e3a','#ececec','#3b4862','#6e2a33','#cbb796','#2e4637','#585e6a','#e9d6a6','#24365a','#111318','#7a8597'],
   spring:['#24324f','#2b3a5c','#f1ead9','#7d8aa3','#26324a','#efe6cf'],
@@ -1706,8 +1709,9 @@ const HAIR=['#16141a','#221b18','#2e231d','#3b2b20','#120f0f'], SKIN=['#f3d4b8',
 function seedOf(id){ let s=(parseInt(String(id).slice(0,8),16)||12345)%2147483646+1; return ()=> (s=(s*16807)%2147483647,(s-1)/2147483646); }
 // 16×24 도트, 프레임 6개(오른쪽 서기·걷기1·걷기2, 왼쪽 같은 셋)
 function drawWalker(id){
-  const r=seedOf(id), cl=CLOTH[season]||CLOTH.winter, hair=HAIR[(r()*HAIR.length)|0], skin=SKIN[(r()*SKIN.length)|0],
+  let r=seedOf(id), cl=CLOTH[season]||CLOTH.winter, hair=HAIR[(r()*HAIR.length)|0], skin=SKIN[(r()*SKIN.length)|0],
         top=cl[(r()*cl.length)|0], pants=PANTS[(r()*PANTS.length)|0], long=r()<.45, scarf=season==='winter'&&r()<.4?['#b8333b','#e0b33a','#3c6fb0','#e9e9e9'][(r()*4)|0]:null, bag=r()<.5;
+  const TCH=id===TID; if(TCH){ hair='#16141a'; skin='#f0cfae'; top='#1f2b48'; pants='#2a2d36'; long=false; scarf=null; bag=false; }
   const cv=document.createElement('canvas'); cv.width=96; cv.height=24; const x=cv.getContext('2d');
   for(let f=0;f<3;f++){ const ox=f*16, P=(c,X,Y,w=1,h=1)=>{x.fillStyle=c;x.fillRect(ox+X,Y,w,h)};
     const leg=f===0?0:f===1?1:-1;
@@ -1717,6 +1721,7 @@ function drawWalker(id){
     if(season==='winter'){ P('rgba(0,0,0,.18)',3,14,10,1); }                     // 패딩 누빔
     if(scarf){ P(scarf,4,11,8,2); P(scarf,9,13,2,2); }
     if(bag){ P('#3a2e2a',1,12,2,5); }
+    if(TCH){ P('#f4f4f2',7,11,3,3); P('#f4f4f2',8,14,1,1); P('#15151c',7,7,6,1); P('#15151c',7,9,2,1); P('#15151c',10,9,2,1); P('#15151c',9,8); P('#bcd3e6',7,8); P('#bcd3e6',10,8); }   // 흰 셔츠 깃·안경
     P(pants,5,18,3,4-Math.max(0,leg)); P(pants,8,18,3,4-Math.max(0,-leg));
     P('#f0f0f0',5+leg,22-Math.max(0,leg),3,1); P('#f0f0f0',8-leg,22-Math.max(0,-leg),3,1);
   }
@@ -1735,10 +1740,11 @@ const MAXW=420, atlas=document.createElement('canvas'); atlas.width=atlas.height
 const atlasTex=new T.CanvasTexture(atlas); atlasTex.magFilter=atlasTex.minFilter=T.NearestFilter; atlasTex.generateMipmaps=false;
 const wGeo=new T.InstancedBufferGeometry(); { const pl=new T.PlaneGeometry(1,1).translate(0,.5,0); wGeo.index=pl.index; wGeo.setAttribute('position',pl.attributes.position); wGeo.setAttribute('uv',pl.attributes.uv); }
 const iPos=new Float32Array(MAXW*3), iCell=new Float32Array(MAXW*3);
+const iScl=new Float32Array(MAXW).fill(1); wGeo.setAttribute('iScale',new T.InstancedBufferAttribute(iScl,1));
 wGeo.setAttribute('iPos',new T.InstancedBufferAttribute(iPos,3)); wGeo.setAttribute('iCell',new T.InstancedBufferAttribute(iCell,3)); wGeo.instanceCount=0;
 const wMat=new T.ShaderMaterial({uniforms:{map:{value:atlasTex},uDay:{value:1},uSize:{value:new T.Vector2(2.1,3.15)}},
-  vertexShader:`attribute vec3 iPos; attribute vec3 iCell; uniform vec2 uSize; varying vec2 vUv;
-    void main(){ vec4 mv=modelViewMatrix*vec4(iPos,1.0); mv.xy+=position.xy*uSize; gl_Position=projectionMatrix*mv;
+  vertexShader:`attribute vec3 iPos; attribute vec3 iCell; attribute float iScale; uniform vec2 uSize; varying vec2 vUv;
+    void main(){ vec4 mv=modelViewMatrix*vec4(iPos,1.0); mv.xy+=position.xy*uSize*iScale; gl_Position=projectionMatrix*mv;
       vec2 q=mix(vec2(.03),vec2(.97),uv); vUv=vec2(iCell.x+(iCell.z+q.x)*16.0/1024.0, iCell.y-(1.0-q.y)*24.0/1024.0); }`,
   fragmentShader:`uniform sampler2D map; uniform float uDay; varying vec2 vUv;
     void main(){ vec4 c=texture2D(map,vUv); if(c.a<.5) discard; gl_FragColor=vec4(c.rgb*uDay,1.0); }`});
@@ -1757,6 +1763,7 @@ function addWalker(id, grade, arrive){
   const w={id,grade,idx:WL.length, u: arrive? (r()-.5)*fLen*.6 : (r()*2-1)*FU, v: arrive? -fWid/2-3 : (r()*2-1)*FV,
            tu:0,tv:0, wait:r()*3, spd:1.1+r()*.8, ph:r()*6, left:r()<.5};
   w.tu=w.u; w.tv=arrive? (r()*2-1)*FV : w.v; if(arrive) w.wait=0;
+  if(id===TID){ w.t=true; w.spd=1.05; iScl[w.idx]=1.2; wGeo.attributes.iScale.needsUpdate=true; }
   walkers.set(id,w); WL.push(w); paintCell(w); wGeo.instanceCount=WL.length; blobs.count=WL.length;
   if(id===ME){ meRing.visible=true; meLab=document.createElement('div'); meLab.className='lab me'; meLab.textContent='⬇ 나'; document.body.appendChild(meLab); }
 }
@@ -1781,7 +1788,7 @@ const TALK_S={winter:[['눈 온다!','눈사람 만들자'],['손 시려','주�
 const talks=[];
 function talkLines(){ const pool=TALK.concat(TALK_S[season]||[], DAYF<.75?[['벌써 깜깜하네','아파트 불빛 예쁘다']]:[]); return pool[Math.random()*pool.length|0]; }
 function talkLogic(dt){
-  const busy=w=>w.talk;
+  const busy=w=>w.talk||w.t;
   if(WL.length>=2 && talks.length<Math.min(6,Math.max(1,WL.length/6|0)) && Math.random()<dt*.5){   // 2초에 한 번꼴로 대화 시작 시도
     const me=ME&&walkers.get(ME), a = me&&!busy(me)&&Math.random()<.3 ? me : WL[Math.random()*WL.length|0];
     if(!busy(a)){ let b=null, bd=10; for(const o of WL){ if(o===a||busy(o)) continue; const d=Math.hypot(o.u-a.u,o.v-a.v); if(d<bd){bd=d;b=o;} }
@@ -1842,6 +1849,7 @@ const DEMO=+new URLSearchParams(location.hash.slice(1)).get('demo')||0;   // 미
 if(DEMO){ for(let i=0;i<DEMO;i++){ const id=ME&&i===0?ME:Math.floor(Math.random()*0xffffffff).toString(16).padStart(8,'0'); addWalker(id, 1+(i%2), false); }
   document.getElementById('crowd').style.display='flex'; document.getElementById('crowdN').textContent=DEMO; }
 else { if(ME) addWalker(ME, 0, true); pollWalkers(); setInterval(pollWalkers, 60000); }
+addWalker(TID, 0, false);
 
 // ---------- 설문 마친 학생: 화면 톡 → 내 캐릭터가 계절 놀이 (12-13) ----------
 // 겨울 눈덩이 · 여름 물총 · 봄 꽃잎 · 가을 낙엽. 맞은 친구는 펄쩍 뛰며 한마디 하고 비켜서고, 가끔 나에게 되받아 던짐
@@ -1865,14 +1873,15 @@ function throwFrom(src, tx, tz){   // src 캐릭터가 땅 위 (tx,tz)로 던짐
 function say(w,text){ const el=document.createElement('div'); el.className='bub'; el.textContent=text; document.body.appendChild(el); reacts.push({w,el,t:1.8}); }
 function hitNear(x,z,shot){ if(shot.done) return; let best=null, bd=1.6;
   for(const w of WL){ if(w===shot.src) continue; const [wx,wz]=wPos(w), d=Math.hypot(wx-x,wz-z); if(d<bd){ bd=d; best=w; } }
-  if(!best) return; shot.done=true; HITS.push(best===walkers.get(ME)?'me':'friend'); const A=ACT[season]||ACT.winter, me=walkers.get(ME);
-  best.jump=.5; say(best, best===me ? '앗!' : A.say[Math.random()*A.say.length|0]);
+  if(!best) return; shot.done=true; HITS.push(best===walkers.get(ME)?'me':best.t?'teacher':'friend'); const A=ACT[season]||ACT.winter, me=walkers.get(ME);
+  best.jump=.5; say(best, best===me ? '앗!' : best.t ? pickR(TL_HIT) : A.say[Math.random()*A.say.length|0]);
   if(best===me) return;
   if(!best.talk){ const [wx,wz]=wPos(best), dx=(wx-x)||.1, dz=wz-z, l=Math.hypot(dx,dz), ex=dx/l*4, ez=dz/l*4;   // 맞은 반대쪽으로 4m 비켜섬
     best.tu=clU(best.u+Math.cos(fAng)*ex+Math.sin(fAng)*ez); best.tv=clV(best.v-Math.sin(fAng)*ex+Math.cos(fAng)*ez); best.wait=0; }
-  if(me && shot.src===me && Math.random()<A.back) setTimeout(()=>{ const [mx,mz]=wPos(me); throwFrom(best,mx,mz); }, 900+Math.random()*600); }
+  if(me && shot.src===me && Math.random()<(best.t?.6:A.back)) setTimeout(()=>{ const [mx,mz]=wPos(me); if(best.t) say(best,pickR(TL_BACK)); throwFrom(best,mx,mz); }, 900+Math.random()*600); }
 let lastAct=0; const HITS=[];
 function act(ray){ const me=walkers.get(ME); if(!me) return; const now=performance.now(); if(now-lastAct<350) return; lastAct=now;
+  if(ballTap(ray, me)) return;
   const [mx,mz]=wPos(me); let tx=mx+ray.direction.x*100, tz=mz+ray.direction.z*100;
   if(ray.direction.y<-1e-3){ const t=(D.level-ray.origin.y)/ray.direction.y; tx=ray.origin.x+ray.direction.x*t; tz=ray.origin.z+ray.direction.z*t; }   // 누른 곳의 땅
   const dx=tx-mx, dz=tz-mz, L=Math.hypot(dx,dz)||1, k=L>40?40/L:L<3?3/L:1; throwFrom(me, mx+dx*k, mz+dz*k); }   // 3~40m
@@ -1898,6 +1907,103 @@ function actStep(dt){
 window.__act={hits:()=>HITS, parts:()=>parts.length, reacts:()=>reacts.map(r=>r.el.textContent), step:t=>{ for(let i=0;i<t/.05;i++) actStep(.05); },   // 시험용(헤드리스는 느려서 빨리 감기)
   near:()=>{ const me=walkers.get(ME), [mx,mz]=wPos(me); let b=null, bd=1e9; for(const w of WL){ if(w===me) continue; const [x,z]=wPos(w), d=Math.hypot(x-mx,z-mz); if(d<bd){bd=d;b=[x,z];} } return b; },
   at:(x,z)=>throwFrom(walkers.get(ME),x,z)};
+
+// ---------- 12-13 선생님 캐릭터 대사(사용자 카톡 말투, 사용자 확인 A안) ----------
+const TL_HIT=['야야 ㅡㅡ','뭐야 누구야','어휴 ㅋㅋㅋ','오냐 두고 보자','에이 하지 마라 ㅋㅋ','너무하네 ㅠㅠ','부지런하네 ㅋㅋ','조용조용'];
+const TL_BACK=['얍얍!','고고'], TL_WALK=['화이팅해야지 뭐 얘들아','빠이 빠빠이'];
+const pickR=a=>a[Math.random()*a.length|0];
+let NIGHT=0, tchT=15;
+
+// ---------- 운동장 축구공 (12-13): 공 근처 친구들이 쫓아가 차고, 골대에 들어가면 다 같이 "골!!" ----------
+const GU=fLen/2-3, GW=3.3;
+const ballTex=(()=>{ const c=document.createElement('canvas'); c.width=128; c.height=64; const x=c.getContext('2d'); x.fillStyle='#f7f7f4'; x.fillRect(0,0,128,64); x.fillStyle='#1d1d22';
+  for(const [px,py] of [[16,16],[48,44],[80,16],[112,44],[16,58],[80,58],[48,6],[112,6]]){ x.beginPath(); for(let k=0;k<5;k++){ const a=k/5*6.283-1.57; x.lineTo(px+Math.cos(a)*8,py+Math.sin(a)*8); } x.fill(); }
+  return new T.CanvasTexture(c); })();
+const ball=new T.Mesh(new T.SphereGeometry(.45,16,12), new T.MeshLambertMaterial({map:ballTex})); ball.castShadow=true; scene.add(ball);
+const B={u:0,v:5,y:0,vu:0,vv:0,vy:0,cool:0,goal:0,who:null}; let chaseT=0;
+const _bq=new T.Quaternion(), _bax=new T.Vector3(), _bp=new T.Vector3();
+function setChase(w,on){ if(on&&!w.chase){ w.chase=true; w.spd0=w.spd; w.spd=w.id===ME?5.5:w.spd*1.8; } else if(!on&&w.chase){ w.chase=false; w.spd=w.spd0; } }
+function kick(w, sp){   // w가 공을 참: 공 너머 골대 쪽으로(조금씩 빗나감)
+  const g=Math.abs(B.u-w.u)>.3?Math.sign(B.u-w.u):(Math.random()<.5?-1:1);
+  let du=g*GU-B.u, dv=(Math.random()-.5)*9-B.v; const l1=Math.hypot(du,dv)||1; let eu=B.u-w.u, ev=B.v-w.v; const l2=Math.hypot(eu,ev)||1;
+  let ku=du/l1*.6+eu/l2*.4, kv=dv/l1*.6+ev/l2*.4; const l3=Math.hypot(ku,kv)||1, s=sp||8+Math.random()*5;
+  B.vu=ku/l3*s; B.vv=kv/l3*s; B.vy=1.5+Math.random()*3.5; B.cool=.7; B.who=w; setChase(w,false); w.wait=.4+Math.random(); }
+function ballTap(ray, me){   // 공을 누르면: 내 캐릭터가 달려가 참(#me 없으면 공이 바로 굴러감)
+  const d=ray.distanceToPoint(ball.position), r=Math.max(1.2, ray.origin.distanceTo(ball.position)*.018); if(d>r) return false;
+  if(me){ setChase(me,true); me.wait=0; me.chaseT=8; }
+  else { _bp.subVectors(ball.position,camera.position); const fu=Math.cos(fAng)*_bp.x+Math.sin(fAng)*_bp.z, fv=-Math.sin(fAng)*_bp.x+Math.cos(fAng)*_bp.z, l=Math.hypot(fu,fv)||1;
+    B.vu=fu/l*11; B.vv=fv/l*11; B.vy=3; B.cool=.5; B.who=null; }
+  return true; }
+function goalCheer(){ const k=B.who; if(k){ k.jump=.5; say(k,'골!!'); }
+  WL.filter(w=>w!==k&&!w.t).map(w=>[Math.hypot(w.u-B.u,w.v-B.v),w]).sort((a,b)=>a[0]-b[0]).slice(0,3)
+    .forEach(([d,w],i)=>{ if(d<30) setTimeout(()=>{ w.jump=.5; say(w,['골!!','나이스!','와아아'][i]); },250+i*300); }); }
+function ballStep(dt){
+    B.vy-=9.8*dt; B.y+=B.vy*dt; if(B.y<0){ B.y=0; B.vy=B.vy<-1.5?-B.vy*.45:0; }
+    if(B.y===0){ const f=Math.exp(-.9*dt); B.vu*=f; B.vv*=f; }
+    B.u+=B.vu*dt; B.v+=B.vv*dt;
+    if(Math.abs(B.v)>fWid/2-.6){ B.v=Math.sign(B.v)*(fWid/2-.6); B.vv*=-.6; }
+    if(!B.goal && Math.abs(B.u)>GU){ if(Math.abs(B.v)<GW && B.y<2.2){ B.goal=2.4; goalCheer(); } else { B.u=Math.sign(B.u)*GU; B.vu*=-.6; } }
+    if(B.goal){ if(Math.abs(B.u)>GU+1.6){ B.u=Math.sign(B.u)*(GU+1.6); B.vu=0; B.vv*=.4; }
+      B.goal-=dt; if(B.goal<=0){ B.goal=0; B.u=0; B.v=5; B.vu=B.vv=B.vy=0; B.y=3; } }
+    B.cool-=dt; chaseT-=dt; const me=walkers.get(ME);
+    if(chaseT<0){ chaseT=1.5; const live=Math.hypot(B.vu,B.vv)>.4||Math.random()<.3;   // 공이 멈춰 있으면 가끔만 쫓아감
+      const near=WL.filter(w=>w!==me&&!w.talk).map(w=>[Math.hypot(w.u-B.u,w.v-B.v),w]).filter(a=>a[0]<22).sort((a,b)=>a[0]-b[0]).slice(0,3).map(a=>a[1]);
+      for(const w of WL) if(w.chase&&w!==me&&!near.includes(w)) setChase(w,false);
+      if(live&&!B.goal) for(const w of near){ setChase(w,true); w.wait=0; } }
+    for(const w of WL){ if(!w.chase) continue; w.tu=clU(B.u); w.tv=clV(B.v); w.wait=0;
+      if(w===me){ me.chaseT-=dt; if(me.chaseT<0){ setChase(me,false); continue; } }
+      if(B.cool<=0 && !B.goal && B.y<.6 && Math.hypot(w.u-B.u,w.v-B.v)<1.2) kick(w, w===me?12+Math.random()*3:0); }
+    tchT-=dt; if(tchT<0){ tchT=20+Math.random()*25; const t=walkers.get(TID); if(t&&!t.talk&&camera.position.distanceTo(controls.target)<420) say(t,pickR(TL_WALK)); }
+  const [x,z]=fieldXZ(B.u,B.v), dx=x-ball.position.x, dz=z-ball.position.z, L=Math.hypot(dx,dz);
+  ball.position.set(x,D.level+.45+B.y,z);
+  if(L>1e-4&&L<5){ _bax.set(dz,0,-dx).normalize(); _bq.setFromAxisAngle(_bax,L/.45); ball.quaternion.premultiply(_bq); }
+}
+
+// ---------- 겨울 밤이면 반짝이는 크리스마스 트리 (12-13, 운동장 귀퉁이) ----------
+const XU=-(fLen/2-6), XV=fWid/2-1.5;
+const xmas=new T.Group(); xmas.visible=false; xmas.scale.setScalar(1.5); scene.add(xmas);
+{ const [x,z]=fieldXZ(XU,XV); xmas.position.set(x,D.level,z);
+  const g=new T.MeshLambertMaterial({color:'#1f5c37',emissive:'#0e3a22',emissiveIntensity:.55,flatShading:true});
+  const tr=new T.Mesh(new T.CylinderGeometry(.45,.6,2,6), new T.MeshLambertMaterial({color:'#5a3d2b'})); tr.position.y=1; xmas.add(tr);
+  [[4.3,5,4.2],[3.3,4.4,7.3],[2.2,3.8,10.1]].forEach(([r,h,y])=>{ const c=new T.Mesh(new T.ConeGeometry(r,h,10),g); c.position.y=y; c.castShadow=true; xmas.add(c); });
+  const sh=new T.Shape(); for(let k=0;k<10;k++){ const a=k/10*6.283+1.5708, rr=k%2?.5:1.2; k?sh.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):sh.moveTo(Math.cos(a)*rr,Math.sin(a)*rr); }
+  const star=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:false}).translate(0,0,-.15), new T.MeshBasicMaterial({color:'#ffd84d'})); star.position.y=12.9; star.rotation.y=-fAng; xmas.add(star); xmas.userData.star=star;
+  const sg=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:'#ffe9a0',transparent:true,depthWrite:false,blending:T.AdditiveBlending})); sg.scale.set(9,9,1); sg.position.y=12.9; xmas.add(sg); }
+const XN=170, xPal=['#ff4d4d','#ffd84d','#4da3ff','#ffffff','#5dff8a','#ff9a3c'].map(c=>new T.Color(c)), xPos=new Float32Array(XN*3), xCol=new Float32Array(XN*3), xSp=[], xPh=[];
+for(let i=0;i<XN;i++){ const t=i/XN, y=2.2+t*9.8, r=4.3*(1-(y-1.8)/10.8)+.35, a=t*6.283*9; xPos.set([Math.cos(a)*r,y,Math.sin(a)*r],i*3); xSp.push(1.5+Math.random()*3); xPh.push(Math.random()*6.3); }
+const dotTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.25,'rgba(255,255,255,.85)'); g.addColorStop(.5,'rgba(255,255,255,.25)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); return new T.CanvasTexture(c); })();
+const xLights=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(xPos,3)).setAttribute('color',new T.BufferAttribute(xCol,3)),
+  new T.PointsMaterial({size:2.8,map:dotTex,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending})); xmas.add(xLights);
+function xmasVis(){ xmas.visible = season==='winter' && NIGHT>.5; }
+function xmasStep(now){ if(!xmas.visible) return; const t=now/1000;
+  for(let i=0;i<XN;i++){ const b=.38+.62*Math.pow(.5+.5*Math.sin(t*xSp[i]+xPh[i]),2), c=xPal[i%xPal.length]; xCol[i*3]=c.r*b; xCol[i*3+1]=c.g*b; xCol[i*3+2]=c.b*b; }
+  xLights.geometry.attributes.color.needsUpdate=true; xmas.userData.star.rotation.y=-fAng+Math.sin(t*.8)*.5; }
+
+// ---------- 운동장 바닥에 칠한 인스타 아이디 (12-13 사용자 요청: 세운 판 말고 바닥에 적은 것처럼, 확대 안 해도 읽히게 크게) ----------
+const IGW=42, IGH=13.2;   // 도로 글씨처럼 앞뒤로 1.9배 늘려 칠함(비스듬히 봐도 납작해 보이지 않게)
+const igMat=(()=>{ const c=document.createElement('canvas'); c.width=2560; c.height=800; const x=c.getContext('2d'), W=c.width, H=421;
+  x.setTransform(1,0,0,800/H,0,0); const FN=f=>`900 ${f}px "Pretendard","Malgun Gothic","Apple SD Gothic Neo","Segoe UI",sans-serif`, txt='@d_n_tdisturb';
+  x.font=FN(100); const f=Math.min(390, (W-110)/(1.17+x.measureText(txt).width/100)); x.font=FN(f); x.textBaseline='middle';
+  const tw=x.measureText(txt).width, S=f*.92, gap=f*.25, X0=(W-(S+gap+tw))/2, Y0=(H-S)/2;
+  x.strokeStyle=x.fillStyle='#fff'; x.lineWidth=S*.12; const r=S*.28, q=x.lineWidth/2;   // 인스타 모양(둥근 네모·동그라미·점)
+  { const L=X0+q, Tt=Y0+q, R=X0+S-q, Bm=Y0+S-q; x.beginPath(); x.moveTo(L+r,Tt); x.arcTo(R,Tt,R,Bm,r); x.arcTo(R,Bm,L,Bm,r); x.arcTo(L,Bm,L,Tt,r); x.arcTo(L,Tt,R,Tt,r); x.closePath(); x.stroke(); }
+  x.beginPath(); x.arc(X0+S/2,Y0+S/2,S*.22,0,7); x.stroke(); x.beginPath(); x.arc(X0+S*.75,Y0+S*.25,S*.06,0,7); x.fill();
+  x.fillText(txt,X0+S+gap,H/2+f*.04);
+  const t=new T.CanvasTexture(c); t.anisotropy=8;
+  return new T.MeshLambertMaterial({map:t,emissiveMap:t,transparent:true,opacity:.95,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}); })();
+const ig=new T.Mesh(new T.PlaneGeometry(IGW,IGH).rotateX(-Math.PI/2), igMat); ig.renderOrder=2; ig.receiveShadow=true;
+{ const [x,z]=fieldXZ(0, 18.6); ig.position.set(x,D.level+.05,z); ig.rotation.y=-fAng; } scene.add(ig); window.__ig=ig;
+function igPaint(){ igMat.color.set(season==='winter'?'#c13584':'#ffffff'); igMat.emissive.copy(igMat.color); igMat.emissiveIntensity=.7*NIGHT; }
+igPaint();
+{ if(!ME){ const el=renderer.domElement, rc=new T.Raycaster(), m=new T.Vector2(); let dn=null;   // #me 없이 들어와도 공은 찰 수 있음
+    el.addEventListener('pointerdown',e=>{ dn=[e.clientX,e.clientY,performance.now()]; });
+    el.addEventListener('pointerup',e=>{ if(!dn) return; const [x,y,t]=dn; dn=null; if(Math.hypot(e.clientX-x,e.clientY-y)>10||performance.now()-t>500) return;
+      m.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); rc.setFromCamera(m,camera); ballTap(rc.ray,null); }); } }
+window.__fx={ball:()=>({u:B.u,v:B.v,y:B.y,s:Math.hypot(B.vu,B.vv),goal:B.goal}), push:(vu,vv)=>{ B.vu=vu; B.vv=vv; B.cool=1; }, put:(u,v)=>{ B.u=u; B.v=v; B.vu=B.vv=0; },
+  step:t=>{ for(let i=0;i<t/.05;i++){ stepWalkers(.05,performance.now()); ballStep(.05); actStep(.05); } },
+  xmas:()=>xmas.visible, night:()=>NIGHT, teacher:()=>{ const t=walkers.get(TID); return t&&wPos(t); }, chasers:()=>WL.filter(w=>w.chase).length,
+  tapBall:()=>{ const v=ball.position.clone().project(camera); return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]; }, goalTest:()=>{ B.u=GU-2; B.v=0; B.vu=9; B.vv=0; B.vy=0; B.y=0; B.cool=2; }};
 
 // ---------- 설문 마친 학생(#me 있음): 학교 건물을 3번 톡톡 → 종이비행기 (12-13) ----------
 if(ME){ let n=0, tLast=0, down=null; const el=renderer.domElement, rc2=new T.Raycaster(), m2=new T.Vector2(), pt=new T.Vector3(), SL=Object.values(SCH);
@@ -1941,7 +2047,7 @@ function frame(now){
     if(tourT>7){ tourT=0; tourI=(tourI+1)%TOUR.length; go(TOUR[tourI],2200); } }
   if(snow.visible){ const a=snow.geometry.attributes.position; for(let i=0;i<a.count;i++){ let y=a.getY(i)-dt*(6+(i%7)); if(y<0) y+=170; a.setY(i,y); a.setX(i,a.getX(i)+Math.sin(now/1500+i)*dt*.8);} a.needsUpdate=true; }
   if(petals.visible){ const a=petals.geometry.attributes.position; for(let i=0;i<a.count;i++){ let y=a.getY(i)-dt*(2+(i%5)*.6); if(y<0) y+=170; a.setY(i,y); a.setX(i,a.getX(i)+Math.sin(now/900+i)*dt*2.2);} a.needsUpdate=true; }
-  fpsN++; const wt0=performance.now(); stepWalkers(dt, now); actStep(dt); WMS=WMS*.95+(performance.now()-wt0)*.05; controls.update();
+  fpsN++; const wt0=performance.now(); stepWalkers(dt, now); actStep(dt); ballStep(dt); xmasStep(now); WMS=WMS*.95+(performance.now()-wt0)*.05; controls.update();
   if(shadowDirty && now-shadowAt > (playing?400:0)){ renderer.shadowMap.needsUpdate=true; shadowDirty=false; shadowAt=now; }
   adapt(dt); renderer.render(scene,camera); placeLabels(); scaleBar();
   requestAnimationFrame(frame);
