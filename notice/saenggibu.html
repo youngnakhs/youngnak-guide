@@ -167,7 +167,8 @@ function show(){for(var k in AU)try{AU[k].pause()}catch(e){}var i=(IDX+1)%SC.len
   d/=SPEED;bar.style.transition='none';bar.style.width='0';void bar.offsetWidth;bar.style.transition='width '+d+'s linear';bar.style.width='100%';
   setTimeout(next,d*1000);}
 var QR=document.getElementById('qr');   // 12-07 QR 노출 20초, 마감 판정은 띄울 때마다(자정 넘겨 켜 둔 화면도 숨김)
-function next(){if(new Date()<new Date(2026,11,22)&&IDX==SC.length-1&&!QR.classList.contains('on')){cap.classList.remove('on');QR.classList.add('on');setTimeout(function(){QR.classList.remove('on');next()},20000/SPEED);return;}
+var QRL=-1;   // 12-14 QR은 바퀴마다 한 번(전엔 QR 끝나면 다시 QR → 첫 바퀴 뒤 QR에서 멈춤)
+function next(){if(new Date()<new Date(2026,11,22)&&IDX==SC.length-1&&QRL!=loop){QRL=loop;cap.classList.remove('on');QR.classList.add('on');setTimeout(function(){QR.classList.remove('on');next()},20000/SPEED);return;}
   if(LAPS&&IDX==SC.length-1&&loop>=LAPS-1)return;cap.classList.remove('on');wp.classList.remove('go');void wp.offsetWidth;wp.classList.add('go');setTimeout(show,250/SPEED);}
 if(HOLD)SGshow(0);else show();
 </script>
