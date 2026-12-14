@@ -142,8 +142,9 @@ var SG = (function () {
 
 var RN={'해설A':'','해설B':'','면접관':'면접관','AI형':'AI로 쓴 학생','진짜형':'직접 해 본 학생'};
 // 편 고르기: ?ep=1~8, 아니면 날짜 순번. 12-07: 설문 마감(12/21) 전 등교일 4일에 8편을 다 보이게 하루 2편(오전·오후), 그 뒤엔 6·8편 번갈아
-var PAIR=[[1,5],[2,3],[4,8],[6,7]];
-function SGep(ds,hr){var k=D.days.filter(function(d){return d<=ds}).length;return k==0?1:k<=4?PAIR[k-1][hr<12?0:1]:((k-5)%2==0?6:8)}
+// 12-14: 12/16 오전(1~4교시)은 서술형 확인이라 송출 없음 → 그날은 오후(점심)에 1편. 마감 전 7칸에 1~6·8편, 7편(거꾸로 보기)은 12/23부터 7·6·8 차례
+var PAIR=[[1,1],[2,3],[4,5],[6,8]],AFTER=[7,6,8];
+function SGep(ds,hr){var k=D.days.filter(function(d){return d<=ds}).length;return k==0?1:k<=4?PAIR[k-1][hr<12?0:1]:AFTER[(k-5)%3]}
 function today(){var n=new Date();return n.getFullYear()+'-'+('0'+(n.getMonth()+1)).slice(-2)+'-'+('0'+n.getDate()).slice(-2)}
 var qp=function(k){var v=new URLSearchParams(location.search).get(k);return v&&/^[0-9]+$/.test(v)?v:undefined};
 var EP=+qp('ep');if(!(EP>=1&&EP<=8))EP=SGep(today(),new Date().getHours());
