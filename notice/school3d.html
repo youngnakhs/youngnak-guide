@@ -1649,7 +1649,7 @@ function setSeason(sn){
   for(let i=0;i<col.count;i++){ const ny=roofMesh.geometry.attributes.normal.getY(i); const w=sn==='winter'?(ny>.5?.88:.7):0;
     col.setXYZ(i, roofCol0[i*3]*(1-w)+.95*w, roofCol0[i*3+1]*(1-w)+.96*w, roofCol0[i*3+2]*(1-w)+.98*w); }
   col.needsUpdate=true;
-  snow.visible = sn==='winter' && !RAIN; petals.visible = sn==='spring' && !RAIN; redrawWalkers(); shadowDirty = true;
+  snow.visible = sn==='winter' && !RAIN; petals.visible = sn==='spring' && !RAIN; redrawWalkers(); if(TRF) TRF.paint(); shadowDirty = true;
   document.querySelectorAll('#seasons button').forEach(b=>b.classList.toggle('on',b.dataset.s===sn));
   xmasVis(); igPaint();
 }
@@ -1783,7 +1783,9 @@ function drawWalker(id, grade){
     P(pants,5,18,3,4-Math.max(0,leg)); P(pants,8,18,3,4-Math.max(0,-leg));
     P('#f0f0f0',5+leg,22-Math.max(0,leg),3,1); P('#f0f0f0',8-leg,22-Math.max(0,-leg),3,1);
   }
-  // 왼쪽 = 좌우 뒤집기
+  return dotFinish(cv, x);
+}
+function dotFinish(cv, x){   // 왼쪽 = 오른쪽 3칸 좌우 뒤집기, 테두리 1px (자전거 그림도 같이 씀)
   for(let f=0;f<3;f++){ x.save(); x.translate(48+f*16+16,0); x.scale(-1,1); x.drawImage(cv,f*16,0,16,24,0,0,16,24); x.restore(); }
   // 테두리 1px
   const d=x.getImageData(0,0,96,24), p=d.data, o=new Uint8ClampedArray(p);
@@ -2325,6 +2327,150 @@ const UMN=MAXW, umb=new T.InstancedMesh(new T.ConeGeometry(1.45,.62,8,1,true).tr
   umbS=new T.InstancedMesh(new T.CylinderGeometry(.05,.05,1.5,4).translate(.25,3.0,0), new T.MeshLambertMaterial({color:'#3a3a40'}), UMN);
 umb.count=umbS.count=0; umb.frustumCulled=umbS.frustumCulled=false; scene.add(umb); scene.add(umbS);
 { const pal=['#e84a5f','#2f7fd1','#f2c14e','#3bb37a','#8e5bd6','#f47f3c','#24324a','#ffffff'].map(c=>new T.Color(c)); for(let i=0;i<UMN;i++) umb.setColorAt(i,pal[(i*7+3)%pal.length]); umb.instanceColor.needsUpdate=true; }
+// ---------- 12-14 동네 차·사람·자전거: OSM 도로를 따라 다님, 시각·계절·날씨(비·눈)에 따라 수가 바뀜 ----------
+//   차=3D 상자(승용차·1톤 트럭·마을버스, 우측통행, 앞차 있으면 멈춤, 밤엔 전조등·미등) / 사람·자전거=운동장 캐릭터와 같은 도트 그림(옷은 계절 따라)
+//   사람은 막다른 길에서 집으로 들어가고, 차·자전거는 돌아 나옴. 지도 끝으로 나가면 사라지고 다른 곳(가능하면 화면 밖)에서 새로 나옴
+var TRF=null;
+{
+  const KEY=p=>p[0].toFixed(1)+','+p[1].toFixed(1), CARK=['residential','service','unclassified','tertiary','secondary','living_street'];
+  const edge=(x,z)=>x<EX0+3||x>EX0+XW-3||z<EZ0+3||z>EZ0+ZW-3;
+  function graph(ok){ const rs=[], len=[], J=new Map(), E=[];   // J=교차점(같은 좌표 공유), E=지도 끝에서 들어오는 입구
+    D.roads.forEach((r,i)=>{ if(!ok(r)) return; let L=0; const n=r.c.length;
+      r.c.forEach((p,v)=>{ if(v) L+=Math.hypot(p[0]-r.c[v-1][0],p[1]-r.c[v-1][1]); const k=KEY(p); if(!J.has(k)) J.set(k,[]); J.get(k).push([i,v]); });
+      rs.push(i); len.push(L); if(edge(...r.c[0])) E.push([i,0,1]); if(edge(...r.c[n-1])) E.push([i,n-1,n-2]); });
+    return {rs,len,J,E,tot:len.reduce((a,b)=>a+b,0)}; }
+  const G={car:graph(r=>CARK.includes(r.k)), bus:graph(r=>r.k==='residential'), bike:graph(r=>r.k!=='steps'), ped:graph(()=>true)};
+  const tv=new T.Vector3(), off=(x,z)=>{ tv.set(x,hAt(x,z)+1,z).project(camera); return tv.z>1||Math.abs(tv.x)>1.05||Math.abs(tv.y)>1.05; };
+  const segL=o=>{ const c=D.roads[o.r].c; return Math.hypot(c[o.b][0]-c[o.a][0],c[o.b][1]-c[o.a][1]); };
+  function pos(o){ const r=D.roads[o.r], A=r.c[o.a], B=r.c[o.b], L=Math.hypot(B[0]-A[0],B[1]-A[1])||1, fx=(B[0]-A[0])/L, fz=(B[1]-A[1])/L;
+    const sd = o.t==='car' ? r.w/4 : o.t==='bike' ? Math.max(.2,r.w/2-.9) : o.sd*Math.max(.3,r.w/2-.5);   // 진행 방향 오른쪽 = (-fz, fx) → 우측통행
+    o.fx=fx; o.fz=fz; o.x=A[0]+fx*o.s-fz*sd; o.z=A[1]+fz*o.s+fx*sd; }
+  function place(o, hide){ const g=G[o.g];
+    for(let t=0;t<10;t++){ let d=Math.random()*g.tot, j=0; while(j<g.len.length-1&&d>g.len[j]){ d-=g.len[j]; j++; }
+      const c=D.roads[g.rs[j]].c; let v=0; for(;v<c.length-2;v++){ const L=Math.hypot(c[v+1][0]-c[v][0],c[v+1][1]-c[v][1]); if(d<=L) break; d-=L; }
+      const fw=Math.random()<.5; o.r=g.rs[j]; o.a=fw?v:v+1; o.b=fw?v+1:v; const L=segL(o); o.s=Math.max(0,Math.min(L,fw?d:L-d)); pos(o);
+      if(o.t!=='car' && t<7 && Math.random()>.25+.75*Math.exp(-Math.hypot(o.x-S0.c[0],o.z-S0.c[1])/160)) continue;   // 사람·자전거는 학교 가까이에 더 많이
+      if(inBox(o.x,o.z) && (!hide||off(o.x,o.z))) return; }
+    if(g.E.length){ [o.r,o.a,o.b]=pickR(g.E); for(let s=1;s<segL(o);s++){ o.s=s; pos(o); if(inBox(o.x,o.z)) return; } } }   // 화면에 다 보이면 지도 끝에서 들어옴
+  function turn(o){ const g=G[o.g], c=D.roads[o.r].c, nb=2*o.b-o.a, opts=[];
+    for(const [i,v] of g.J.get(KEY(c[o.b]))||[]){ if(i===o.r) continue; const n=D.roads[i].c.length; if(v+1<n) opts.push([i,v,v+1]); if(v>0) opts.push([i,v,v-1]); }
+    if(nb>=0&&nb<c.length&&(!opts.length||Math.random()<.6)){ o.a=o.b; o.b=nb; return true; }
+    if(opts.length){ [o.r,o.a,o.b]=pickR(opts); return true; }
+    if(o.t==='ped'||edge(...c[o.b])) return false;   // 지도 밖으로 나감 · 사람은 집으로 들어감
+    [o.a,o.b]=[o.b,o.a]; return true; }               // 막다른 골목: 차·자전거는 돌아 나옴
+  function move(o,d){ for(let k=0;k<30&&d>0;k++){ const L=segL(o); if(o.s+d<L){ o.s+=d; return true; } d-=L-o.s; o.s=0; if(!turn(o)) return false; } return true; }
+
+  // 시각별 붐빔(0~1): 출근·등교 7~9시, 퇴근 17~19시가 가장 많고 새벽은 거의 없음
+  const TT={car:[[0,.12],[5,.12],[6.5,.45],[7.6,1],[9.3,.85],[10.5,.6],[16.5,.65],[17.6,1],[19.5,.8],[21,.45],[23,.22],[24,.12]],
+            ped:[[0,.04],[5,.04],[6.5,.3],[7.5,1],[8.7,.75],[9.5,.4],[12,.65],[13.4,.5],[16.3,.85],[17.6,1],[19.5,.65],[21,.3],[22.5,.12],[24,.04]],
+            bike:[[0,0],[5.5,0],[6.5,.35],[7.6,.9],[9,.5],[12,.45],[15,.6],[17.2,1],[19,.5],[20.5,.15],[22,0],[24,0]]};
+  const SF={car:{}, ped:{winter:.75,summer:.85}, bike:{winter:.25,summer:.85}};   // 계절: 겨울엔 자전거 거의 없음
+  const curve=(tb,h)=>{ for(let i=1;i<tb.length;i++) if(h<=tb[i][0]){ const [h0,a]=tb[i-1],[h1,b]=tb[i]; return a+(b-a)*(h-h0)/(h1-h0); } return tb[0][1]; };
+  function target(t){ let f=curve(TT[t],hour)*(SF[t][season]??1);
+    if(RAIN) f*= t==='bike'?0 : t==='ped'?.6 : 1.1; if(WX==='snow') f*= t==='bike'?0 : t==='ped'?.7 : .75;   // 비·눈: 자전거 없음, 사람 줄고 우산
+    return Math.round(Math.min(1,f)*pool[t].length); }
+
+  // 차 모양(앞=+x, 크기는 디오라마 캐릭터에 맞춰 조금 크게)
+  const box=(g,x0,x1,y0,y1,z0,z1,c)=>{ const q=(a,b,cc,d,n)=>g.quad(a,b,cc,d,0,0,0,0,c,n);
+    q([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1]); q([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1]);
+    q([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0]); q([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0]);
+    q([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0]); };
+  const W1=[1,1,1], GL=[.2,.24,.3], TY=[.07,.07,.08], GR=[.6,.61,.63];
+  const wheels=(g,xs,w)=>{ for(const x of xs) for(const s of [-1,1]) box(g,x-.42,x+.42,0,.78,s>0?w-.3:-w-.02,s>0?w+.02:-w+.3,TY); };
+  const SHAPE={
+    car:  {L:5,   mk:g=>{ box(g,-2.5,2.5,.38,1.15,-1.05,1.05,W1); box(g,-1.4,.9,1.15,1.85,-.93,.93,GL); box(g,-1.3,.8,1.85,1.95,-.9,.9,W1); wheels(g,[-1.6,1.6],1.05); }},
+    truck:{L:5,   mk:g=>{ box(g,1.25,2.5,.38,2.1,-1.05,1.05,W1); box(g,1.7,2.53,1.3,1.95,-1.07,1.07,GL); box(g,-2.5,1.25,.38,.8,-1,1,GR); box(g,-2.5,1.2,.8,1.45,-1.05,1.05,GR); wheels(g,[-1.5,1.75],1.05); }},
+    bus:  {L:8.6, mk:g=>{ box(g,-4.3,4.3,.42,1.55,-1.2,1.2,W1); box(g,-4.25,4.33,1.55,2.5,-1.16,1.16,GL); box(g,-4.3,4.3,2.5,2.9,-1.2,1.2,W1); wheels(g,[-2.8,2.9],1.2); }},
+  };
+  const PAINT={car:['#f2f2f0','#f2f2f0','#f2f2f0','#f2f2f0','#1b1d22','#1b1d22','#2a2c31','#6b7078','#a8adb4','#a8adb4','#2b3f66','#9b2a2a','#c9b89a','#e58b2f'],
+               truck:['#f2f2f0','#f2f2f0','#2f5fa8','#3b6fb8'], bus:['#3c9a50']};   // 마을버스 초록
+  const CARN=LOW?22:40, PEDN=LOW?64:120, BIKEN=LOW?10:20, NB=LOW?1:2, NT=LOW?3:5;
+  const pool={car:[],ped:[],bike:[]}, M=new T.Matrix4(), Qt=new T.Quaternion(), Eu=new T.Euler(), PV=new T.Vector3(), ONE=new T.Vector3(1,1,1), HIDE=new T.Matrix4().makeTranslation(0,-999,0);
+  const carMat=new T.MeshLambertMaterial({vertexColors:true}), carMs=[];
+  for(const [k,n] of [['bus',NB],['truck',NT],['car',CARN-NB-NT]]){ const g=new Geo(); SHAPE[k].mk(g);
+    const m=new T.InstancedMesh(g.build(),carMat,n); m.frustumCulled=false; m.receiveShadow=true; scene.add(m); carMs.push(m);
+    for(let i=0;i<n;i++){ m.setColorAt(i,new T.Color(pickR(PAINT[k]))); m.setMatrixAt(i,HIDE);
+      pool.car.push({t:'car',k,g:k==='bus'?'bus':'car',m,i,len:SHAPE[k].L,spd:k==='bus'?5.5:k==='truck'?6.5:6.5+Math.random()*2.5,on:false}); }
+    m.instanceColor.needsUpdate=true; }
+  // 전조등(노랑)·미등(빨강): 밤에만
+  const LN=CARN*4, lPos=new Float32Array(LN*3), lCol=new Float32Array(LN*3);
+  const lights=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(lPos,3)).setAttribute('color',new T.BufferAttribute(lCol,3)),
+    new T.PointsMaterial({size:4.5,map:glowTex,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  lights.frustumCulled=false; lights.visible=false; scene.add(lights);
+
+  // 사람·자전거: 학생 캐릭터와 같은 셰이더, 그림판만 따로(1024×512, 칸 96×24)
+  const PW=1024, PH=512, pAtlas=document.createElement('canvas'); pAtlas.width=PW; pAtlas.height=PH; const pctx=pAtlas.getContext('2d');
+  const pTex=new T.CanvasTexture(pAtlas); pTex.magFilter=pTex.minFilter=T.NearestFilter; pTex.generateMipmaps=false;
+  const SPN=PEDN+BIKEN, pGeo=new T.InstancedBufferGeometry(); pGeo.index=wGeo.index; pGeo.setAttribute('position',wGeo.attributes.position); pGeo.setAttribute('uv',wGeo.attributes.uv);
+  const pPos=new Float32Array(SPN*3), pCell=new Float32Array(SPN*3), pScl=new Float32Array(SPN).fill(1); for(let i=0;i<SPN;i++) pPos[i*3+1]=-999;
+  pGeo.setAttribute('iPos',new T.InstancedBufferAttribute(pPos,3)); pGeo.setAttribute('iCell',new T.InstancedBufferAttribute(pCell,3)); pGeo.setAttribute('iScale',new T.InstancedBufferAttribute(pScl,1)); pGeo.instanceCount=SPN;
+  const pMat=new T.ShaderMaterial({uniforms:{map:{value:pTex},uDay:wMat.uniforms.uDay,uSize:wMat.uniforms.uSize},vertexShader:wMat.vertexShader.replace('24.0/1024.0','24.0/'+PH+'.0'),fragmentShader:wMat.fragmentShader});
+  const pMesh=new T.Mesh(pGeo,pMat); pMesh.frustumCulled=false; scene.add(pMesh);
+  const hex=()=>Math.floor(Math.random()*0xffffffffff).toString(16).padStart(10,'0');
+  for(let j=0;j<SPN;j++){ const b=j>=PEDN, kid=!b&&Math.random()<.14; pScl[j]=kid?.78:1;
+    (b?pool.bike:pool.ped).push({t:b?'bike':'ped',g:b?'bike':'ped',j,id:hex(),spd:b?3.2+Math.random()*1.6:1.05+Math.random()*.5,ph:Math.random()*6,sd:1,on:false}); }
+  const pUmb=new T.InstancedMesh(umb.geometry,umb.material,PEDN), pUmbS=new T.InstancedMesh(umbS.geometry,umbS.material,PEDN);
+  { const c=new T.Color(); for(let i=0;i<PEDN;i++){ umb.getColorAt((i*3)%8,c); pUmb.setColorAt(i,c); pUmb.setMatrixAt(i,HIDE); pUmbS.setMatrixAt(i,HIDE); } }
+  pUmb.frustumCulled=pUmbS.frustumCulled=false; pUmb.visible=pUmbS.visible=false; scene.add(pUmb,pUmbS);
+  function drawBiker(id){   // 16×24 오른쪽 보기 3칸(페달 돌기) → dotFinish가 왼쪽 3칸·테두리
+    const r=seedOf(id), cl=CLOTH[season]||CLOTH.winter, hair=HAIR[r()*HAIR.length|0], skin=SKIN[r()*SKIN.length|0], top=cl[r()*cl.length|0], pants=PANTS[r()*PANTS.length|0],
+          fr=['#d23b3b','#2f6fd1','#e9e9e9','#1d1d22','#3aa36a','#f2c14e'][r()*6|0], helm=r()<.45?['#f4f4f2','#e84a5f','#2f7fd1','#25262b'][r()*4|0]:null;
+    const cv=document.createElement('canvas'); cv.width=96; cv.height=24; const x=cv.getContext('2d');
+    for(let f=0;f<3;f++){ const ox=f*16, P=(c,X,Y,w=1,h=1)=>{x.fillStyle=c;x.fillRect(ox+X,Y,w,h)},
+        Ln=(c,x0,y0,x1,y1)=>{ const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))||1; for(let i=0;i<=n;i++) P(c,Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n)); };
+      for(const cx of [3,12]) for(let a=0;a<20;a++){ const t=a/20*6.2832; P('#1c1c22',Math.round(cx+2.6*Math.cos(t)),Math.round(20+2.6*Math.sin(t))); }   // 바퀴
+      Ln(fr,3,20,7,20); Ln(fr,3,20,6,15); Ln(fr,7,20,6,15); Ln(fr,7,20,11,15); Ln(fr,6,15,11,15); Ln(fr,11,15,12,20);   // 몸체
+      Ln('#2a2a30',11,15,11,13); P('#2a2a30',11,12,2,1); P('#1c1c22',5,14,3,1);   // 손잡이·안장
+      const pd=[[8,21],[9,19],[6,21]][f];
+      P(hair,5,1,7,3); P(skin,5,3,7,5); P(hair,4,2,2,4); if(helm){ P(helm,4,0,9,3); P(helm,4,3,2,1); } P('#1a1a22',10,5); P('#f2a4a4',11,6);   // 머리(오른쪽 봄)
+      if(season==='winter'&&!helm) P(hair,4,1,8,1);
+      P(top,5,8,6,6); P(top,10,9,2,2); Ln(skin,11,11,11,12);   // 몸·팔
+      Ln(pants,6,14,9,15); Ln(pants,9,15,pd[0],pd[1]); P('#f0f0f0',pd[0],pd[1]); }   // 다리(페달 돌기)·신발
+    return dotFinish(cv,x); }
+  function paint(){ pctx.clearRect(0,0,PW,PH);
+    for(const o of pool.ped.concat(pool.bike)){ const col=o.j%10, row=o.j/10|0; pctx.drawImage(o.t==='bike'?drawBiker(o.id):drawWalker(o.id,0),col*96,row*24); pCell[o.j*3]=col*96/PW; pCell[o.j*3+1]=1-row*24/PH; }
+    pTex.needsUpdate=true; pGeo.attributes.iCell.needsUpdate=true; }
+
+  function kill(o){ o.on=false; if(o.t==='car') o.m.setMatrixAt(o.i,HIDE); else { pPos[o.j*3+1]=-999; if(o.t==='ped'){ pUmb.setMatrixAt(o.j,HIDE); pUmbS.setMatrixAt(o.j,HIDE); } } }
+  function spawn(o,hide){ o.on=true; o.sd=Math.random()<.5?1:-1; place(o,hide); o.rx=o.x; o.rz=o.z; o.yaw=Math.atan2(-o.fz,o.fx); o.v=o.spd*.6; o.st=o.gh=0; }
+  let adjT=0, filled=false;
+  function step(dt,now){
+    if(!filled){ filled=true; for(const t in pool){ const n=target(t); for(let i=0;i<n;i++) spawn(pickR(pool[t].filter(o=>!o.on)),false); } }   // 처음엔 바로 채움(하늘에서 내려오는 중)
+    if((adjT-=dt)<0){ adjT=.25;   // 시각·날씨가 바뀌면 0.25초마다 하나씩 늘리거나 줄임(줄일 땐 화면 밖에 있는 것부터)
+      for(const t in pool){ const P=pool[t], on=P.filter(o=>o.on), want=target(t);
+        if(on.length<want){ const fr=P.filter(o=>!o.on); if(fr.length) spawn(pickR(fr),true); }
+        else if(on.length>want){ const o=on.find(o=>off(o.x,o.z)); if(o) kill(o); } } }
+    const SL=WX==='snow'?.6:1, lit=NIGHT>.2; let nl=0;
+    for(const o of pool.car){ if(!o.on) continue;
+      let blk=false; if(o.gh>0) o.gh-=dt;
+      else for(const p of pool.car){ if(p===o||!p.on) continue; const dx=p.x-o.x, dz=p.z-o.z, f=dx*o.fx+dz*o.fz;   // 같은 차로 앞에 차 있으면 멈춤
+        if(f>0&&f<(o.len+p.len)/2+2.2&&Math.abs(dz*o.fx-dx*o.fz)<1.5){ blk=true; break; } }
+      o.v+=Math.max(-dt*12,Math.min(dt*4,(blk?0:o.spd*SL)-o.v));
+      if(o.v<.3){ if((o.st+=dt)>4){ o.gh=1.5; o.st=0; } } else o.st=0;   // 교차로에서 서로 막으면 잠깐 무시하고 지나감
+      if(!move(o,o.v*dt)){ kill(o); continue; } pos(o); if(!inBox(o.x,o.z)){ kill(o); continue; }
+      const k=Math.min(1,dt*8); o.rx+=(o.x-o.rx)*k; o.rz+=(o.z-o.rz)*k;   // 꺾을 때 부드럽게
+      let dy=Math.atan2(-o.fz,o.fx)-o.yaw; dy-=Math.round(dy/6.2832)*6.2832; o.yaw+=dy*Math.min(1,dt*6);
+      const cx=Math.cos(o.yaw), cz=-Math.sin(o.yaw), pit=Math.atan2(hAt(o.rx+cx*2,o.rz+cz*2)-hAt(o.rx-cx*2,o.rz-cz*2),4);   // 언덕길 기울기
+      M.compose(PV.set(o.rx,hAt(o.rx,o.rz)+.02,o.rz), Qt.setFromEuler(Eu.set(0,o.yaw,pit,'YZX')), ONE); o.m.setMatrixAt(o.i,M);
+      if(lit) for(let q=0;q<4;q++){ const fr=q<2; PV.set(fr?o.len/2+.05:-o.len/2-.05, fr?.85:.9, (q%2?-1:1)*(fr?.68:.72)).applyMatrix4(M);
+        lPos[nl*3]=PV.x; lPos[nl*3+1]=PV.y; lPos[nl*3+2]=PV.z; lCol[nl*3]=fr?1:.9; lCol[nl*3+1]=fr?.95:.12; lCol[nl*3+2]=fr?.8:.08; nl++; } }
+    for(const m of carMs) m.instanceMatrix.needsUpdate=true;
+    lights.visible=lit&&nl>0; if(lights.visible){ lights.material.opacity=Math.min(1,NIGHT*1.2); lights.geometry.setDrawRange(0,nl); lights.geometry.attributes.position.needsUpdate=lights.geometry.attributes.color.needsUpdate=true; }
+    camR.setFromMatrixColumn(camera.matrixWorld,0);
+    for(const P of [pool.ped,pool.bike]) for(const o of P){ if(!o.on) continue;
+      if(!move(o,o.spd*SL*dt)){ kill(o); continue; } pos(o); if(!inBox(o.x,o.z)){ kill(o); continue; }
+      const k=Math.min(1,dt*6); o.rx+=(o.x-o.rx)*k; o.rz+=(o.z-o.rz)*k;
+      const bike=o.t==='bike', fr=1+(((now/(bike?140:175)+o.ph)|0)%2), y=hAt(o.rx,o.rz)+.05, j=o.j*3;
+      pPos[j]=o.rx; pPos[j+1]=y+(bike?0:Math.abs(Math.sin(now/175+o.ph))*.1); pPos[j+2]=o.rz; pCell[j+2]=((o.fx*camR.x+o.fz*camR.z)<0?3:0)+fr;
+      if(RAIN&&!bike){ M.makeTranslation(o.rx,y+3.15*(pScl[o.j]-1),o.rz); pUmb.setMatrixAt(o.j,M); pUmbS.setMatrixAt(o.j,M); } }
+    pGeo.attributes.iPos.needsUpdate=pGeo.attributes.iCell.needsUpdate=true;
+    pUmb.visible=pUmbS.visible=!!RAIN; if(RAIN) pUmb.instanceMatrix.needsUpdate=pUmbS.instanceMatrix.needsUpdate=true; }
+  TRF={paint,step};
+  window.__trf={n:()=>Object.fromEntries(Object.entries(pool).map(([t,P])=>[t,P.filter(o=>o.on).length])), want:()=>({car:target('car'),ped:target('ped'),bike:target('bike')}),
+    kinds:()=>pool.car.filter(o=>o.on).map(o=>o.k), lights:()=>lights.visible?lights.geometry.drawRange.count:0, umb:()=>pUmb.visible,
+    step:t=>{ for(let i=0;i<t/.05;i++) step(.05,performance.now()+i*50); }, cars:()=>pool.car.filter(o=>o.on).map(o=>[o.k,+o.rx.toFixed(1),+o.rz.toFixed(1)]), sp:()=>pool.ped.concat(pool.bike).filter(o=>o.on).map(o=>[o.t,+o.rx.toFixed(1),+o.rz.toFixed(1)]),
+    g:()=>Object.fromEntries(Object.entries(G).map(([k,g])=>[k,{roads:g.rs.length,km:+(g.tot/1000).toFixed(2),entries:g.E.length}]))};
+}
 function applyWx(c){ const r=(c>=51&&c<=67)||(c>=80&&c<=82)||c>=95, sn=(c>=71&&c<=77)||c===85||c===86;
   if(sn){ WX='snow'; if(season!=='winter') setSeason('winter'); } else if(r){ WX='rain'; RAIN=1; rain.visible=true; snow.visible=petals.visible=false; }
   document.getElementById('wx').textContent = sn?' · 지금 눈 ❄':r?' · 지금 비 ☔':''; }
@@ -2363,7 +2509,7 @@ function frame(now){
     if(tourT>7){ tourT=0; tourI=(tourI+1)%TOUR.length; go(TOUR[tourI],2200); } }
   if(snow.visible){ const a=snow.geometry.attributes.position; for(let i=0;i<a.count;i++){ let y=a.getY(i)-dt*(6+(i%7)); if(y<0) y+=170; a.setY(i,y); a.setX(i,a.getX(i)+Math.sin(now/1500+i)*dt*.8);} a.needsUpdate=true; }
   if(petals.visible){ const a=petals.geometry.attributes.position; for(let i=0;i<a.count;i++){ let y=a.getY(i)-dt*(2+(i%5)*.6); if(y<0) y+=170; a.setY(i,y); a.setX(i,a.getX(i)+Math.sin(now/900+i)*dt*2.2);} a.needsUpdate=true; }
-  fpsN++; const wt0=performance.now(); stepWalkers(dt, now); actStep(dt); ballStep(dt); xmasStep(now); bellStep(dt); sunStep(dt); routine(dt); footDraw(dt); starStep(dt); folStep(dt); netDraw(); fwStep(dt); rainStep(dt); WMS=WMS*.95+(performance.now()-wt0)*.05; controls.update();
+  fpsN++; const wt0=performance.now(); stepWalkers(dt, now); actStep(dt); ballStep(dt); xmasStep(now); bellStep(dt); sunStep(dt); routine(dt); footDraw(dt); starStep(dt); folStep(dt); netDraw(); fwStep(dt); rainStep(dt); TRF.step(dt,now); WMS=WMS*.95+(performance.now()-wt0)*.05; controls.update();
   if(shadowDirty && now-shadowAt > (playing||SUN?400:0)){ renderer.shadowMap.needsUpdate=true; shadowDirty=false; shadowAt=now; }
   adapt(dt); renderer.render(scene,camera); placeLabels(); scaleBar();
   requestAnimationFrame(frame);
