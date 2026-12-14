@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<script data-expiry-gate="2027-02-05">if(new Date()>=new Date(2027,1,5)){document.documentElement.innerHTML='';throw new Error("expired");}</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>생기부 준비 영상</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+video{width:100vw;height:100vh;object-fit:contain;display:block}
+#go{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font:800 64px sans-serif;color:#fff;background:rgba(0,0,0,.6);cursor:pointer}
+</style>
+</head>
+<body>
+<!-- 12-14 담임시간 1·2학년 칠판 한 번 송출: 긴 영상(약 13분, 무음) 처음부터 끝까지, 끝나면 마지막 화면(설문 QR)에 멈춤 -->
+<video id="v" src="saenggibu_long.mp4?v=1214" autoplay muted playsinline preload="auto"></video>
+<div id="go">▶ 눌러서 시작</div>
+<script>
+var v=document.getElementById('v'),go=document.getElementById('go');
+function play(){var p=v.play();if(p&&p.catch)p.catch(function(){go.style.display='flex'})}
+go.onclick=function(){go.style.display='none';play()};
+v.addEventListener('canplay',play,{once:true});
+v.addEventListener('ended',function(){v.pause()});   // 마지막 프레임(QR)에 멈춤
+</script>
+</body>
+</html>
