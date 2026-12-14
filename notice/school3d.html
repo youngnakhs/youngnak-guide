@@ -2776,6 +2776,9 @@ hour = Q.get('t') ? +Q.get('t') : NYE ? (EVMD==='12-31'?23.3:.5) : XMAS&&Math.ra
   if(DEMO || matchMedia('(prefers-reduced-motion: reduce)').matches) go(v0,10);
   else { go(v0,3000); const o=tween.tp.clone().sub(tween.tt); tween.fp=tween.tt.clone().add(o.multiplyScalar(1.7)).add(new T.Vector3(0,330,0)); tween.ft=tween.tt.clone(); tween.out=true; camera.position.copy(tween.fp); controls.target.copy(tween.ft); } }
 if(Q.get('tour')) { touring=true; tourBtn(); }
+// 12-14 사용자: 가만히 두면(15초) 전경 거리로 나가 천천히 360도 회전(약 1분 45초에 한 바퀴), 화면·단추·휠·키 만지면 멈춤. 시험용 #idle=0 이면 끔
+let idleAt=performance.now(), idleRot=false; const IDLE=Q.get('idle')!=='0';   // 실제 시계 기준(느린 기기도 15초)
+for(const k of ['pointerdown','wheel','keydown']) addEventListener(k,()=>{ idleAt=performance.now(); idleRot=false; },{passive:true});
 let last=performance.now();
 // 해상도 자동 조절: 2초 평균이 느리면(22fps 밑) 한 단계 낮추고, 아주 여유 있으면(55fps 위) 다시 올림
 let aT=0, aN=0, aWait=3;
@@ -2787,6 +2790,8 @@ function frame(now){
   if(playing) setTime(hour + dt*24/120);
   if(tween){ const k=Math.min(1,(now-tween.t0)/tween.dur), e=tween.out?1-Math.pow(1-k,3):k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     camera.position.lerpVectors(tween.fp,tween.tp,e); controls.target.lerpVectors(tween.ft,tween.tt,e); if(k>=1) tween=null; }
+  if(IDLE){ if(touring||FOL||SUN){ idleAt=now; idleRot=false; }   // 둘러보기·따라가기·노을 중엔 안 셈(끝난 뒤부터 15초)
+    else if(!idleRot ? !tween && now-idleAt>15000 : !tween){ if(!idleRot){ idleRot=true; go('all',2600); } else { const off=camera.position.clone().sub(controls.target); off.applyAxisAngle(new T.Vector3(0,1,0), dt*.06); camera.position.copy(controls.target).add(off); } } }
   if(touring && !tween){ tourT+=dt; // 천천히 돌다가 다음 장면
     const off=camera.position.clone().sub(controls.target); off.applyAxisAngle(new T.Vector3(0,1,0), dt*.06); camera.position.copy(controls.target).add(off);
     if(tourT>7){ tourT=0; tourI=(tourI+1)%TOUR.length; go(TOUR[tourI],2200); } }
