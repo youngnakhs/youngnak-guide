@@ -1922,9 +1922,11 @@ function pollWalkers(){
 // 12-15 칠판판 #board=1: 설문 QR 화면 옆에 띄움 — 단추 숨김, 20초마다 목록(서버 캐시 60초), 모두 운동장에 나와 있음
 const BOARD=new URLSearchParams(location.hash.slice(1)).has('board'); if(BOARD){ document.body.classList.add('board'); playing=true; }   // 칠판판은 시간이 흐름: 하루 3분, 새벽 3시마다 다음 계절(1년 12분)
 const SNEXT={spring:'summer',summer:'autumn',autumn:'winter',winter:'spring'};
-// 12-15 칠판판 시점: 운동장 장면보다 멀리·높이 놓고 운동장 가운데를 중심으로 천천히 돎(초당 BSPIN 라디안, 기본 .05=약 2분에 한 바퀴). 주소 #bz= #spin= 으로 조절
-const BQ=new URLSearchParams(location.hash.slice(1)), BZ=+(BQ.get('bz')||1), BSPIN=+(BQ.get('spin')||.05);
-if(BOARD) V.field.p=[fc[0]+128*BZ, D.level+136*BZ, fc[1]+142*BZ];   // 운동장 장면(거리 155·25도)보다 멀고 가파르게(거리 235·35도) — 돌다가 본관에 덜 가림
+// 12-15 칠판판 시점(사용자): 디오라마 전체가 보이게 시작 → 돌면서(초당 BSPIN 라디안, .05=약 2분에 한 바퀴) BZT초 동안 서서히 다가가 운동장에서 BD1 m 거리에서 멈춤.
+//   거리는 로그로 줄임(다가가는 빠르기가 눈에 고르게), 처음·끝은 부드럽게. 내려다보는 각 35도(25도면 돌다가 본관이 운동장을 가림). 주소 #bd= #bd0= #bzt= #spin= 으로 조절
+const BQ=new URLSearchParams(location.hash.slice(1)), BD0=+(BQ.get('bd0')||1200), BD1=+(BQ.get('bd')||200), BZT=+(BQ.get('bzt')||120), BSPIN=+(BQ.get('spin')||.05);
+const BEL=35*Math.PI/180, BMC=new T.Vector3(0,D.level,0), BFC=new T.Vector3(fc[0],D.level,fc[1]), BT=new T.Vector3(); let B0=0;   // 디오라마 가운데 → 운동장 가운데
+if(BOARD) V.field={t:[0,D.level,0], p:[.67*Math.cos(BEL)*BD0, D.level+Math.sin(BEL)*BD0, .74*Math.cos(BEL)*BD0]};
 const DEMO=+new URLSearchParams(location.hash.slice(1)).get('demo')||0;   // 미리보기용: #demo=40 → 가짜 캐릭터(서버와 무관)
 if(DEMO){ for(let i=0;i<DEMO;i++){ const id=ME&&i===0?ME:Math.floor(Math.random()*0xffffffffff).toString(16).padStart(10,'0'); addWalker(id, 1+(i%2), false); }
   document.getElementById('crowd').style.display='flex'; document.getElementById('crowdN').textContent=DEMO; }
@@ -2780,7 +2782,7 @@ const Q=new URLSearchParams(location.hash.slice(1));
 // 열 때마다 계절·시각 무작위(새벽 5:30 ~ 밤 10:30). 주소 #s= #t= 를 주면 그대로
 setSeason(Q.get('s') || (XMAS||NYE||WX==='snow' ? 'winter' : ['spring','summer','autumn','winter'][Math.random()*4|0]));
 hour = Q.get('t') ? +Q.get('t') : NYE ? (EVMD==='12-31'?23.3:.5) : XMAS&&Math.random()<.6 ? 18.5+Math.random()*3.5 : 5.5+Math.random()*17; setTime(hour); { const v0=V[Q.get('v')]?Q.get('v'):'all';
-  if(DEMO || matchMedia('(prefers-reduced-motion: reduce)').matches) go(v0,10);
+  if(DEMO || BOARD || matchMedia('(prefers-reduced-motion: reduce)').matches) go(v0,10);   // 칠판판은 하늘에서 내려오지 않고 전체 화면에서 바로 시작
   else { go(v0,3000); const o=tween.tp.clone().sub(tween.tt); tween.fp=tween.tt.clone().add(o.multiplyScalar(1.7)).add(new T.Vector3(0,330,0)); tween.ft=tween.tt.clone(); tween.out=true; camera.position.copy(tween.fp); controls.target.copy(tween.ft); } }
 if(Q.get('tour')) { touring=true; tourBtn(); }
 // 12-14 사용자: 가만히 두면(15초) 전경 거리로 나가 천천히 360도 회전(약 1분 45초에 한 바퀴), 화면·단추·휠·키 만지면 멈춤. 시험용 #idle=0 이면 끔
@@ -2799,7 +2801,11 @@ function frame(now){
     camera.position.lerpVectors(tween.fp,tween.tp,e); controls.target.lerpVectors(tween.ft,tween.tt,e); if(k>=1) tween=null; }
   if(IDLE){ if(touring||FOL||SUN){ idleAt=now; idleRot=false; }   // 둘러보기·따라가기·노을 중엔 안 셈(끝난 뒤부터 15초)
     else if(!idleRot ? !tween && now-idleAt>15000 : !tween){ if(!idleRot){ idleRot=true; go('all',2600); } else { const off=camera.position.clone().sub(controls.target); off.applyAxisAngle(new T.Vector3(0,1,0), dt*.06); camera.position.copy(controls.target).add(off); } } }
-  if(BOARD && !tween){ const off=camera.position.clone().sub(controls.target); off.applyAxisAngle(new T.Vector3(0,1,0), dt*BSPIN); camera.position.copy(controls.target).add(off); }
+  if(BOARD && !tween){ const off=camera.position.clone().sub(controls.target); off.applyAxisAngle(new T.Vector3(0,1,0), dt*BSPIN);
+    if(!B0) B0=now; const z=Math.min(1,(now-B0)/1000/BZT), e=z*z*(3-2*z), bd=BD0*Math.pow(BD1/BD0,e), BH=bd*Math.cos(BEL), BY=bd*Math.sin(BEL); BT.lerpVectors(BMC,BFC,e);
+    // 12-15 노트북 실측: 처음 창 크기가 0이면 세로 화면용으로 멀리 빠짐 · 칠판을 만져 확대·이동해도 → 몇 초에 걸쳐 제자리로 돌아옴(도는 방향은 그대로)
+    const k=Math.min(1,dt*.6), h=Math.hypot(off.x,off.z)||1, s=(h+(BH-h)*k)/h; controls.target.lerp(BT,k); off.x*=s; off.z*=s; off.y+=(BY-off.y)*k;
+    camera.position.copy(controls.target).add(off); }
   if(touring && !tween){ tourT+=dt; // 천천히 돌다가 다음 장면
     const off=camera.position.clone().sub(controls.target); off.applyAxisAngle(new T.Vector3(0,1,0), dt*.06); camera.position.copy(controls.target).add(off);
     if(tourT>7){ tourT=0; tourI=(tourI+1)%TOUR.length; go(TOUR[tourI],2200); } }
