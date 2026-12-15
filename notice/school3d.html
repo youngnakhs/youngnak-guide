@@ -1533,6 +1533,11 @@ const fLen = Math.hypot(F[1][0]-F[0][0],F[1][1]-F[0][1]), fWid = Math.hypot(F[3]
   D.stands=[[-U,V0],[U,V0],[U,V1],[-U,V1]].map(([u,v])=>[fc[0]+ca*u-sa*v, fc[1]+sa*u+ca*v]);
   const inSt=([x,z])=>{ const u=(x-fc[0])*ca+(z-fc[1])*sa, v=-(x-fc[0])*sa+(z-fc[1])*ca; return Math.abs(u)<U+2 && v>V0-1 && v<V1+2.5; };
   D.trees.yard=D.trees.yard.filter(p=>!inSt(p)); D.trees.forest=D.trees.forest.filter(p=>!inSt(p)); }
+// 12-15 사용자: 운동장 옆 빈 땅(골대 너머 동쪽, 위성으로도 확인)에 농구장(28×15)·배구장(18×9). u·v=운동장 좌표, 긴 쪽이 v 방향, 둘레 1.5m 여유
+const COURTS=[{k:'b',u:fLen/2+19,v:-10,w:15,l:28,col:'#3f6fa6'},{k:'v',u:fLen/2+19,v:21,w:9,l:18,col:'#c8693f'}];
+{ const ca=Math.cos(fAng), sa=Math.sin(fAng), inC=([x,z])=>{ const u=(x-fc[0])*ca+(z-fc[1])*sa, v=-(x-fc[0])*sa+(z-fc[1])*ca;
+    return COURTS.some(c=>Math.abs(u-c.u)<c.w/2+4 && Math.abs(v-c.v)<c.l/2+4); };
+  D.trees.yard=D.trees.yard.filter(p=>!inC(p)); D.trees.forest=D.trees.forest.filter(p=>!inC(p)); }
 { const white=new T.MeshLambertMaterial({color:'#f7f7f4'});
   for(const sgn of [-1,1]){ const g=new T.Group();
     const post=new T.CylinderGeometry(.12,.12,2.44,6), bar=new T.CylinderGeometry(.12,.12,7.32,6);
@@ -1639,6 +1644,21 @@ function paintGround(sn){
     x.beginPath(); x.arc(0,0,7*k,0,7); x.stroke();
     for(const sg of [-1,1]){ x.strokeRect(sg>0?L/2-m-14*k:-L/2+m, -16*k, 14*k, 32*k); x.strokeRect(sg>0?L/2-m-5*k:-L/2+m, -7*k, 5*k, 14*k); } }
   x.restore();
+  for(const c of COURTS){ const [cx,cz]=fieldXZ(c.u,c.v), W=c.w*k, L=c.l*k, m=1.5*k, wn=sn==='winter';
+    x.save(); x.translate((cx-EX0)*k,(cz-EZ0)*k); x.rotate(fAng);
+    x.fillStyle=wn?'#e3e9ef':'#3f8a5f'; x.fillRect(-W/2-m,-L/2-m,W+2*m,L+2*m);   // 바깥 여유(초록 우레탄)
+    x.fillStyle=wn?lerpC(c.col,'#eef1f5',.72).getStyle():c.col; x.fillRect(-W/2,-L/2,W,L);
+    x.strokeStyle=wn?'rgba(255,255,255,.75)':'rgba(255,255,255,.92)'; x.lineWidth=Math.max(1.2,.1*k);
+    x.strokeRect(-W/2,-L/2,W,L); x.beginPath(); x.moveTo(-W/2,0); x.lineTo(W/2,0); x.stroke();
+    if(c.k==='b'){ x.beginPath(); x.arc(0,0,1.8*k,0,7); x.stroke();
+      for(const sg of [-1,1]){ const e=sg*L/2, bk=e-sg*1.575*k;   // 골대 쪽 끝선 e, 바스켓 bk
+        x.strokeRect(-2.45*k, sg>0?e-5.8*k:e, 4.9*k, 5.8*k);                                   // 제한 구역
+        x.beginPath(); x.arc(0,e-sg*5.8*k,1.8*k,0,7); x.stroke();                               // 자유투 원
+        const a0=Math.acos(6.6/6.75), r3=6.75*k, dy=Math.sin(a0)*r3;                             // 3점 선: 바스켓 중심 6.75m 호 + 옆줄에서 0.9m 안쪽 직선
+        x.beginPath(); if(sg>0) x.arc(0,bk,r3,-Math.PI+a0,-a0); else x.arc(0,bk,r3,a0,Math.PI-a0); x.stroke();
+        for(const sx of [-1,1]){ x.beginPath(); x.moveTo(sx*6.6*k,bk-sg*dy); x.lineTo(sx*6.6*k,e); x.stroke(); } } }
+    else for(const sg of [-1,1]){ x.beginPath(); x.moveTo(-W/2,sg*3*k); x.lineTo(W/2,sg*3*k); x.stroke(); }   // 배구 공격선
+    x.restore(); }
   if(DECO) DECO.litter(x,sn,k);   // 12-14 가을 낙엽·봄 꽃잎 바닥
   groundTex.needsUpdate=true;
 }
@@ -2071,8 +2091,10 @@ const igMat=(()=>{ const c=document.createElement('canvas'); c.width=2560; c.hei
   const t=new T.CanvasTexture(c); t.anisotropy=8;
   return new T.MeshLambertMaterial({map:t,emissiveMap:t,transparent:true,opacity:.95,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}); })();
 const ig=new T.Mesh(new T.PlaneGeometry(IGW,IGH).rotateX(-Math.PI/2), igMat); ig.renderOrder=2; ig.receiveShadow=true;
-{ const [x,z]=fieldXZ(0, 18.6); ig.position.set(x,D.level+.05,z); ig.rotation.y=-fAng; } scene.add(ig); window.__ig=ig;
-function igPaint(){ igMat.color.set(season==='winter'?'#c13584':'#ffffff'); igMat.emissive.copy(igMat.color); igMat.emissiveIntensity=.7*NIGHT; }
+{ const [x,z]=fieldXZ(0, -fWid/2-10.8); ig.position.set(x,D.level+.05,z); ig.rotation.y=-fAng; } scene.add(ig); window.__ig=ig;   // 12-15 사용자: 잔디 위 말고 운동장과 본관(이름판·시계) 사이 포장 바닥(폭 약 21m 가운데)
+// 12-15 사용자: 바닥색이 계절·날씨·시간마다 달라 읽히게 — 낮 베이지 바닥=진한 보라, 눈(겨울·눈 오는 날) 흰 바닥=인스타 분홍, 밤=밝은 색으로 빛남(해 질 녘 서서히), 비=살짝 빛을 더해 빗줄기에 안 묻힘
+function igPaint(){ const w=season==='winter', q=Math.max(0,Math.min(1,(NIGHT-.25)/.4)), e=q*q*(3-2*q);
+  igMat.color.copy(lerpC(w?'#c13584':'#55237d', w?'#ff8fd0':'#ffe6f4', e)); igMat.emissive.copy(igMat.color); igMat.emissiveIntensity=.9*e+(RAIN?.18:0); }
 igPaint();
 { if(!ME){ const el=renderer.domElement, rc=new T.Raycaster(), m=new T.Vector2(); let dn=null;   // #me 없이 들어와도 공은 찰 수 있음
     el.addEventListener('pointerdown',e=>{ dn=[e.clientX,e.clientY,e.timeStamp]; });
@@ -2566,9 +2588,8 @@ var DECO=null;
   const lam=o=>new T.MeshLambertMaterial(Object.assign({vertexColors:true},o||{}));
   const mesh=(g,mat,sh)=>{ const m=new T.Mesh(g.build(),mat); m.castShadow=!!sh; m.receiveShadow=true; scene.add(m); return m; };
 
-  // ② 전봇대·전선: 차 다니는 골목 왼쪽(가로등 반대편) 25~32m마다, 이웃 전봇대끼리 처진 전선 3가닥, 가끔 집으로 들어가는 선
-  const POLE=new Geo(), wire=[], polesOn=[];
-  const sag=(x1,y1,z1,x2,y2,z2,s)=>{ let px=x1,py=y1,pz=z1; for(let i=1;i<=6;i++){ const t=i/6, x=x1+(x2-x1)*t, z=z1+(z2-z1)*t, y=y1+(y2-y1)*t-s*4*t*(1-t); wire.push(px,py,pz,x,y,z); px=x; py=y; pz=z; } };
+  // ② 전봇대: 차 다니는 골목 왼쪽(가로등 반대편) 25~32m마다 (12-15 사용자: 전선은 뺌)
+  const POLE=new Geo(), polesOn=[];
   { const tp=new Geo(); gBox(tp,-.16,.16,-.6,9.2,-.16,.16,[.74,.74,.72]); gBox(tp,-.07,.07,8.35,8.55,-1.15,1.15,[.38,.38,.4]); for(const z of [-.95,0,.95]) gBox(tp,-.06,.06,8.55,8.8,z-.06,z+.06,[.92,.92,.9]);
     const tr=new Geo(); gCyl(tr,.42,0,6.2,7.4,.32,8,[.55,.57,.6]);   // 변압기(가끔)
     for(const r of roads){ let acc=rr(4,14); const seq=[];
@@ -2577,13 +2598,20 @@ var DECO=null;
           if(!inBox(x,z)||inBld(x,z)||lamps.some(([a,,b])=>Math.hypot(a-x,b-z)<2.5)||!nearVilla(x,z,22)){ seq.push(null); continue; }
           const y=hAt(x,z); M.compose(P.set(x,y,z),Q.setFromAxisAngle(Y,Math.atan2(-fz,fx)),S1); stamp(POLE,tp,M,[1,1,1]); if(R()<.25) stamp(POLE,tr,M,[1,1,1]);
           seq.push({x,z,y,ac:[-fz,fx]}); polesOn.push([x,z]); } acc-=L; }
-      for(let i=0;i<seq.length-1;i++){ const a=seq[i], b=seq[i+1]; if(!a||!b) continue; const L=Math.hypot(b.x-a.x,b.z-a.z); if(L>48) continue;
-        for(const o of [-.95,0,.95]) sag(a.x+a.ac[0]*o,a.y+8.8,a.z+a.ac[1]*o, b.x+b.ac[0]*o,b.y+8.8,b.z+b.ac[1]*o, .35+L*.008); }
-      for(const a of seq){ if(!a||R()>.45) continue; let best=null, bd=16;
-        for(const b of VT) for(const q of b.p){ const d=Math.hypot(q[0]-a.x,q[1]-a.z); if(d<bd&&d>3){ bd=d; best=[q[0],b.top-1.2,q[1]]; } }
-        if(best) sag(a.x,a.y+8.3,a.z, best[0],best[1],best[2], .25); } } }
+      for(const a of seq) if(a) R(); } }   // 옛 전선 자리 고르던 난수만 소비(뒤 꾸미기 자리 유지)
   mesh(POLE,lam(),true);
-  const wires=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(wire,3)), new T.LineBasicMaterial({color:'#26272c'})); scene.add(wires);
+
+  // ⑫ 12-15 농구 골대·배구 네트(코트 바닥·선은 땅 그림에 칠함) — 한 덩어리(그리기 1회). 코트 가운데 기준 x=폭(u)·z=길이(v)
+  { const G=new Geo(), gray=[.55,.57,.6], wht=[.95,.95,.93], org=[.93,.45,.15], dk=[.22,.23,.26];
+    for(const c of COURTS){ const g=new Geo(), [cx,cz]=fieldXZ(c.u,c.v);
+      if(c.k==='b') for(const sg of [-1,1]){ const e=sg*c.l/2, zp=e+sg*1.2, zb=e-sg*1.2;   // 기둥은 끝선 1.2m 밖, 백보드는 1.2m 안
+        gCyl(g,0,zp,0,3.4,.1,8,gray); gBox(g,-.06,.06,3.25,3.37,Math.min(zp,zb),Math.max(zp,zb),gray);
+        gBox(g,-.9,.9,2.9,3.95,Math.min(zb,zb-sg*.06),Math.max(zb,zb-sg*.06),wht);
+        gCyl(g,0,e-sg*1.575,3.03,3.07,.23,10,org); }
+      else { for(const sx of [-1,1]) gCyl(g,sx*(c.w/2+1),0,0,2.55,.06,8,gray);
+        gBox(g,-c.w/2-1,c.w/2+1,1.55,2.38,-.015,.015,dk); gBox(g,-c.w/2-1,c.w/2+1,2.38,2.45,-.025,.025,wht); }
+      M.compose(P.set(cx,D.level,cz),Q.setFromAxisAngle(Y,-fAng),S1); stamp(G,g,M,[1,1,1]); }
+    mesh(G,lam(),true); }
 
   // ① 골목 주차: 빌라 골목 길가(왼쪽)에 붙여 대거나 띄엄띄엄, 교차로·전봇대·건물 피함. 겨울엔 지붕·보닛에 눈
   const PK=new Geo(), SN=new Geo(); let npk=0; const PKMAX=LOW?60:130;
@@ -2759,13 +2787,13 @@ var DECO=null;
       else if((FL.t-=dt)<0){ if(NIGHT<.3&&!wet) birdsGo(); else FL.t=20; }
       }
   };
-  window.__deco={step:t=>{ const n0=performance.now(); for(let i=0;i<t/.05;i++) DECO.step(.05,n0+i*50); }, n:()=>({poles:polesOn.length, wires:wire.length/6, parked:npk, roof:nRoof, shops:shopList.length, shopNames:shopList.map(c=>c.nm), zoneL:+zoneL.toFixed(1)}),
+  window.__deco={step:t=>{ const n0=performance.now(); for(let i=0;i<t/.05;i++) DECO.step(.05,n0+i*50); }, n:()=>({poles:polesOn.length, wires:0/6, parked:npk, roof:nRoof, shops:shopList.length, shopNames:shopList.map(c=>c.nm), zoneL:+zoneL.toFixed(1)}),
     plane:()=>[PL.on,+PL.x.toFixed(0),+PL.z.toFixed(0),+PL.y.toFixed(0)], birdsAt:()=>[FL.x,FL.y,FL.z], planeGo, birdsGo, birds:()=>[FL.on,FL.n],
     late:()=>[+LATE_H.value.toFixed(2),+LATE_S.value.toFixed(2)], cloud:()=>[CLD.amt.value,CLD.over.value], snowmen:()=>SNOWMEN.visible, shops:()=>shopList.map(c=>[c.nm,+c.mx.toFixed(1),+c.mz.toFixed(1),+c.nx.toFixed(2),+c.nz.toFixed(2),+hAt(c.mx,c.mz).toFixed(1)]), zone:()=>zC, laundry:()=>laundry.visible, pk:()=>[PK.c.slice(0,9),PK.p.slice(0,3),PK.p.length/3], poles:()=>polesOn.slice(0,40)};
 }
 function applyWx(c){ const r=(c>=51&&c<=67)||(c>=80&&c<=82)||c>=95, sn=(c>=71&&c<=77)||c===85||c===86;
   if(sn){ WX='snow'; if(season!=='winter') setSeason('winter'); } else if(r){ WX='rain'; RAIN=1; rain.visible=true; snow.visible=petals.visible=false; }
-  document.getElementById('wx').textContent = sn?' · 지금 눈 ❄':r?' · 지금 비 ☔':''; }
+  document.getElementById('wx').textContent = sn?' · 지금 눈 ❄':r?' · 지금 비 ☔':''; igPaint(); }
 { const q=new URLSearchParams(location.hash.slice(1)), w=q.get('w');
   if(w) applyWx({rain:61,snow:73}[w]||0);
   else if(!q.get('s')) fetch('https://api.open-meteo.com/v1/forecast?latitude=37.48&longitude=126.94&current=weather_code&timezone=Asia%2FSeoul').then(r=>r.json()).then(o=>applyWx(+o.current.weather_code)).catch(()=>{}); }
