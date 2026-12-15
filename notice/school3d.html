@@ -89,7 +89,8 @@ button{touch-action:manipulation}
   #crowd{top:auto;bottom:112px;font-size:12.5px;white-space:nowrap;padding:7px 13px} #crowd b{font-size:15px}
   #panel{left:10px;right:10px;width:auto;top:150px}
 }
-#title,#labelsBtn,#top,#crowd,#shots,#bl,#br,#zoom,#panel{z-index:2}   /* 화면 단추가 3D 이름표·말풍선보다 위 */
+#title,#labelsBtn,#top,#crowd,#shots,#bl,#br,#zoom,#panel{z-index:2}
+body.board #title,body.board #labelsBtn,body.board #top,body.board #panel,body.board #hint,body.board #crowd,body.board #zoom,body.board #bl,body.board #shots,body.board #br{display:none!important}   /* 12-15 칠판판(#board): 화면 단추 없이 운동장만 */   /* 화면 단추가 3D 이름표·말풍선보다 위 */
 @media (max-width:380px){ #shots{justify-content:space-between} #shots button{padding:6px 5px;font-size:12px} #crowd{font-size:12px;padding:6px 11px} }
 @media (pointer:coarse) and (min-width:761px){   /* 태블릿: 손가락으로 누르기 좋게 크게 */
   button{padding:10px 17px;font-size:16px} #title b{font-size:34px} #title small{font-size:12.5px} #labelsBtn{top:104px}
@@ -1918,10 +1919,12 @@ function pollWalkers(){
     crowdN=o.n;
   }).catch(()=>{});
 }
+// 12-15 칠판판 #board=1: 설문 QR 화면 옆에 띄움 — 단추 숨김, 20초마다 목록(서버 캐시 60초), 모두 운동장에 나와 있음
+const BOARD=new URLSearchParams(location.hash.slice(1)).has('board'); if(BOARD) document.body.classList.add('board');
 const DEMO=+new URLSearchParams(location.hash.slice(1)).get('demo')||0;   // 미리보기용: #demo=40 → 가짜 캐릭터(서버와 무관)
 if(DEMO){ for(let i=0;i<DEMO;i++){ const id=ME&&i===0?ME:Math.floor(Math.random()*0xffffffffff).toString(16).padStart(10,'0'); addWalker(id, 1+(i%2), false); }
   document.getElementById('crowd').style.display='flex'; document.getElementById('crowdN').textContent=DEMO; }
-else { if(ME) addWalker(ME, 0, true); pollWalkers(); setInterval(pollWalkers, 60000); }
+else { if(ME) addWalker(ME, 0, true); pollWalkers(); setInterval(pollWalkers, BOARD?20000:60000); }
 addWalker(TID, 0, false);
 
 // ---------- 설문 마친 학생: 화면 톡 → 내 캐릭터가 계절 놀이 (12-13) ----------
@@ -2233,7 +2236,7 @@ function netDraw(){ const now=performance.now(); let n=0;
 // 3 시간대별 학교생활: 시각에 따라 운동장에 나와 있는 비율이 바뀜(나·선생님·실시간 친구는 늘 밖)
 //   새벽 몇 명 → 아침 교문으로 등교 → 수업 중엔 본관 안(1/3쯤 밖) → 점심 우르르 → 수업 → 방과후 우르르 → 저녁 교문으로 하교 → 밤 몇 명
 const ROUT=[[5.5,.15],[7.4,.15],[8.6,.65],[8.75,.35],[12.3,.35],[12.45,.9],[13.3,.9],[13.45,.35],[16.4,.35],[16.6,.9],[17.3,.9],[19,.25],[21.5,.25],[22.2,.1],[29.5,.15]];
-function outFrac(h){ if(NYE) return .9; if(h<5.5) h+=24; for(let i=1;i<ROUT.length;i++) if(h<=ROUT[i][0]){ const [h0,a]=ROUT[i-1], [h1,b]=ROUT[i]; return a+(b-a)*(h-h0)/(h1-h0); } return .1; }
+function outFrac(h){ if(BOARD) return 1; if(NYE) return .9; if(h<5.5) h+=24; for(let i=1;i<ROUT.length;i++) if(h<=ROUT[i][0]){ const [h0,a]=ROUT[i-1], [h1,b]=ROUT[i]; return a+(b-a)*(h-h0)/(h1-h0); } return .1; }
 const GUV=toUV(road16[0],road16[2]), gateUV=m=>[Math.max(-FU-m,Math.min(FU+m,GUV[0])), Math.max(-FV-m,Math.min(FV+m,GUV[1]))];   // 청룡16길 쪽 운동장 가장자리 = 교문 쪽
 let rouT=0, rouInit=false;
 function routine(dt){ if(BELL||(rouT-=dt)>0) return; rouT=.3+Math.random()*.5;

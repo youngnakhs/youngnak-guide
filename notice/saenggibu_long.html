@@ -7,6 +7,16 @@
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
 video{width:100vw;height:100vh;object-fit:contain;display:block}
+#side{position:fixed;left:0;top:0;bottom:0;width:36vw;background:#fff;color:#111;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-family:sans-serif;padding:0 2vw;box-sizing:border-box}
+#side h1{margin:0 0 2vh;font-size:5vh;line-height:1.25;font-weight:800}
+#side img{height:46vh;width:46vh;display:block}
+#side p{margin:1.6vh 0 0;font-size:2.5vh;line-height:1.45;font-weight:600}
+#side .dl{color:#c0392b;font-weight:800;font-size:2.8vh}
+#side .n{margin-top:3.4vh;padding-top:2.6vh;border-top:2px solid #ddd;width:100%;font-size:2.6vh}
+#side .n b{display:block;font-size:7vh;line-height:1.1;color:#1a7f37}
+#f{position:fixed;left:36vw;top:0;width:64vw;height:100vh;border:0;opacity:0;z-index:-1}
+body.split video,body.split #go{display:none!important}
+body.split #side{display:flex} body.split #f{opacity:1;z-index:0}
 #go{position:fixed;top:24px;right:24px;display:none;padding:18px 34px;border-radius:999px;font:800 40px sans-serif;color:#111;background:#ffd84d;cursor:pointer}
 </style>
 </head>
@@ -14,12 +24,26 @@ video{width:100vw;height:100vh;object-fit:contain;display:block}
 <!-- 12-14 담임시간 1·2학년 칠판 한 번 송출: 긴 영상(약 13분, 자막+학생 목소리) 처음부터 끝까지, 끝나면 마지막 화면(설문 QR)에 멈춤. 소리 자동재생이 막히면 소리 없이 돌고 '소리 켜기' 버튼 -->
 <video id="v" src="saenggibu_long.mp4?v=1215" playsinline preload="auto"></video>
 <div id="go">🔊 눌러서 소리 켜기</div>
+<!-- 12-15: 영상이 끝나면 QR(왼쪽)+3D 학교 운동장(오른쪽). 설문을 마친 학생이 운동장에 캐릭터로 들어옴. 운동장이 안 뜨면 QR 화면 그대로 -->
+<div id="side"><h1>1·2학년<br>한 해 돌아보기 설문</h1><img src="saenggibu_qr.png" alt="설문 QR">
+<p>휴대폰 카메라로 찍어 들어가요<br>학년 고르기 · 약 20분 · 나눠 써도 저장돼요</p><p class="dl">마감 12월 21일(월) 밤 11시 59분</p>
+<p class="n">설문을 마치면 내 캐릭터가 운동장에 들어와요<b id="cn">0명</b></p></div>
 <script>
 var v=document.getElementById('v'),go=document.getElementById('go');
 function play(){v.muted=false;var p=v.play();if(p&&p.catch)p.catch(function(){v.muted=true;v.play().catch(function(){});go.style.display='block'})}
 go.onclick=function(){v.muted=false;go.style.display='none';v.play()};
 v.addEventListener('canplay',play,{once:true});
-v.addEventListener('ended',function(){v.pause()});   // 마지막 프레임(QR)에 멈춤
+v.addEventListener('ended',function(){v.pause();field()});   // 마지막 프레임(QR)에 멈춤 → 운동장 준비되면 나란히
+var f;
+function field(){ if(f) return; var d=new Date();
+  f=document.createElement('iframe'); f.id='f';
+  f.src='school3d.html#v=field&board=1&idle=0&s=winter&t='+(d.getHours()+d.getMinutes()/60).toFixed(2);
+  document.body.appendChild(f); var t0=Date.now();
+  var w=setInterval(function(){ var ok=false; try{ ok=f.contentWindow.__ready===true }catch(e){}
+    if(ok){ clearInterval(w); document.body.classList.add('split'); setInterval(count,2000); count(); }
+    else if(Date.now()-t0>90000){ clearInterval(w); f.remove(); }   // 90초 안에 안 뜨면(칠판이 3D를 못 그림 등) QR 화면 그대로
+  },500); }
+function count(){ try{ document.getElementById('cn').textContent=f.contentDocument.getElementById('crowdN').textContent+'명' }catch(e){} }
 </script>
 </body>
 </html>
