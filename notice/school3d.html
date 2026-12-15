@@ -2220,14 +2220,15 @@ if(ME){ let n=0, tLast=0, down=null; const el=renderer.domElement, rc2=new T.Ray
   el.addEventListener('pointerdown',e=>{ down=[e.clientX,e.clientY,e.timeStamp]; });   // 입력 시각 기준(느린 기기에서도 톡/꾹 구분)
   el.addEventListener('pointerup',e=>{ if(!down) return; const [x,y,t]=down; down=null;
     if(Math.hypot(e.clientX-x,e.clientY-y)>10 || e.timeStamp-t>400) return;   // 끌기·길게 누르기는 톡이 아님(꾹 0.45초=걷기)
-    if(countTap()%100===0) document.getElementById('letter').classList.add('on');   // 100번째 톡마다 편지(12-13, 안내 없음)
+    if(countTap()%100===0){ document.getElementById('letter').classList.add('on'); SONG.currentTime=0; SONG.play().catch(()=>{}); }   // 100번째 톡마다 편지(12-13, 안내 없음) + 12-15 멜로망스 '아주 멀지 않은 날에'(톡 안에서 틀어야 휴대폰도 소리 남)
     m2.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); rc2.setFromCamera(m2,camera); if(act(rc2.ray)) return; if(!hitSchool(rc2.ray)) return;
     const now=performance.now(); n = now-tLast<2500 ? n+1 : 1; tLast=now;
     if(n>=3){ n=0; document.getElementById('plane').style.display='flex'; } });
   { const l=document.createElement('link'); l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap'; document.head.appendChild(l); }   // 12-15 편지 글꼴(개구) — 설문 마친 학생 화면만, 못 받으면 명조
   let TAPS=0; try{ TAPS=+localStorage.getItem('yrgo3d_taps')||0; }catch(_){}
   const countTap=()=>{ TAPS++; try{ localStorage.setItem('yrgo3d_taps',TAPS); }catch(_){} return TAPS; };   // 이 기기에서 누른 횟수(다시 들어와도 이어서 셈)
-  document.getElementById('letterX').onclick=()=>document.getElementById('letter').classList.remove('on');
+  const SONG=new Audio('letter_song.mp3'); SONG.preload='none';
+  document.getElementById('letterX').onclick=()=>{ document.getElementById('letter').classList.remove('on'); SONG.pause(); };
   document.getElementById('planeGo').href='plane.html#me='+encodeURIComponent(ME);
   document.getElementById('planeX').onclick=()=>document.getElementById('plane').style.display='none';
   window.__tapSchool=(x,y)=>{ m2.set(x/innerWidth*2-1, -(y/innerHeight)*2+1); rc2.setFromCamera(m2,camera); return hitSchool(rc2.ray); };
