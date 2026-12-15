@@ -61,7 +61,7 @@ button{touch-action:manipulation}
 #letter.on{display:flex;animation:lfade 1.2s ease}
 @keyframes lfade{0%{opacity:0}100%{opacity:1}}
 #letter .paper{position:relative;background:#fbf6ec;color:#2f2a26;width:100%;max-width:540px;max-height:88vh;overflow:auto;padding:40px 30px 30px;border-radius:3px;box-shadow:0 12px 44px rgba(0,0,0,.38);
-  font-family:"Nanum Myeongjo","AppleMyungjo","Batang","Noto Serif KR",serif;font-size:15.5px;line-height:1.95;word-break:keep-all;touch-action:pan-y;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text}
+  font-family:"Gaegu","Nanum Myeongjo","AppleMyungjo","Batang","Noto Serif KR",serif;font-size:18.5px;line-height:1.9;word-break:keep-all;touch-action:pan-y;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text}
 @keyframes pflash{0%{background:#fff}100%{background:rgba(20,16,18,.62)}}
 #letter p{margin:0 0 1.25em} #letter p:last-child{margin-bottom:0} #letter .big{font-weight:700;color:var(--acc);letter-spacing:.3px;margin-top:1.8em}
 #letter .x{position:absolute;top:6px;right:8px;width:38px;height:38px;padding:0;background:none;color:#8a8077;font-size:18px;box-shadow:none}
@@ -96,7 +96,7 @@ body.board #title,body.board #labelsBtn,body.board #top,body.board #panel,body.b
   button{padding:10px 17px;font-size:16px} #title b{font-size:34px} #title small{font-size:12.5px} #labelsBtn{top:104px}
   #crowd{top:100px;font-size:16px;padding:11px 22px} #crowd b{font-size:20px} #info{width:50px;height:50px;font-size:19px}
   #zoom button{width:50px;height:50px;padding:0;font-size:20px} #shots{bottom:24px} #bl,#br{bottom:24px}
-  .lab{font-size:15px;padding:5px 12px} .lab.me{font-size:17px} .bub{font-size:15px;padding:6px 13px} #plane{font-size:17px} #letter .paper{font-size:17px;max-width:620px} }
+  .lab{font-size:15px;padding:5px 12px} .lab.me{font-size:17px} .bub{font-size:15px;padding:6px 13px} #plane{font-size:17px} #letter .paper{font-size:20px;max-width:620px} }
 @media (pointer:coarse) and (min-width:761px) and (max-width:1100px){ #bl,#br{bottom:92px} }   /* 세로 태블릿: 아래 줄 겹침 방지 */
 @media (pointer:coarse) and (max-height:500px) and (min-width:500px){   /* 가로로 눕힌 휴대폰 */
   #title{left:10px;top:8px;padding:5px 12px;gap:8px} #title b{font-size:20px} #title small{font-size:10px}
@@ -2225,6 +2225,7 @@ if(ME){ let n=0, tLast=0, down=null; const el=renderer.domElement, rc2=new T.Ray
     m2.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); rc2.setFromCamera(m2,camera); if(act(rc2.ray)) return; if(!hitSchool(rc2.ray)) return;
     const now=performance.now(); n = now-tLast<2500 ? n+1 : 1; tLast=now;
     if(n>=3){ n=0; document.getElementById('plane').style.display='flex'; } });
+  { const l=document.createElement('link'); l.rel='stylesheet'; l.href='https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap'; document.head.appendChild(l); }   // 12-15 편지 글꼴(개구) — 설문 마친 학생 화면만, 못 받으면 명조
   let TAPS=0; try{ TAPS=+localStorage.getItem('yrgo3d_taps')||0; }catch(_){}
   const countTap=()=>{ TAPS++; try{ localStorage.setItem('yrgo3d_taps',TAPS); }catch(_){} return TAPS; };   // 이 기기에서 누른 횟수(다시 들어와도 이어서 셈)
   document.getElementById('letterX').onclick=()=>document.getElementById('letter').classList.remove('on');
