@@ -38,7 +38,7 @@ v.addEventListener('ended',function(){v.pause();field()});   // 마지막 프레
 var f;
 function field(){ if(f) return;
   f=document.createElement('iframe'); f.id='f';
-  f.src='school3d.html#v=field&board=1&idle=0&s=spring&t=7';   // 봄 아침 7시부터 시간·계절이 흐름(하루 3분, 1년 12분)
+  f.src='school3d.html?v='+Date.now()+'#v=field&board=1&idle=0&s=spring&t=7';   // ?v= 매번 새로 받음(12-15 노트북이 10분 저장본 옛 판을 띄움)   // 봄 아침 7시부터 시간·계절이 흐름(하루 3분, 1년 12분)
   document.body.appendChild(f); var t0=Date.now();
   var w=setInterval(function(){ var ok=false; try{ ok=f.contentWindow.__ready===true }catch(e){}
     if(ok){ clearInterval(w); document.body.classList.add('split'); setInterval(count,2000); count(); }
