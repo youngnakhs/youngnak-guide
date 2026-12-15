@@ -35,9 +35,9 @@ go.onclick=function(){v.muted=false;go.style.display='none';v.play()};
 v.addEventListener('canplay',play,{once:true});
 v.addEventListener('ended',function(){v.pause();field()});   // 마지막 프레임(QR)에 멈춤 → 운동장 준비되면 나란히
 var f;
-function field(){ if(f) return; var d=new Date();
+function field(){ if(f) return;
   f=document.createElement('iframe'); f.id='f';
-  f.src='school3d.html#v=field&board=1&idle=0&s=winter&t='+(d.getHours()+d.getMinutes()/60).toFixed(2);
+  f.src='school3d.html#v=field&board=1&idle=0&s=spring&t=7';   // 봄 아침 7시부터 시간·계절이 흐름(하루 3분, 1년 12분)
   document.body.appendChild(f); var t0=Date.now();
   var w=setInterval(function(){ var ok=false; try{ ok=f.contentWindow.__ready===true }catch(e){}
     if(ok){ clearInterval(w); document.body.classList.add('split'); setInterval(count,2000); count(); }

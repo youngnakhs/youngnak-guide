@@ -1920,7 +1920,8 @@ function pollWalkers(){
   }).catch(()=>{});
 }
 // 12-15 칠판판 #board=1: 설문 QR 화면 옆에 띄움 — 단추 숨김, 20초마다 목록(서버 캐시 60초), 모두 운동장에 나와 있음
-const BOARD=new URLSearchParams(location.hash.slice(1)).has('board'); if(BOARD) document.body.classList.add('board');
+const BOARD=new URLSearchParams(location.hash.slice(1)).has('board'); if(BOARD){ document.body.classList.add('board'); playing=true; }   // 칠판판은 시간이 흐름: 하루 3분, 새벽 3시마다 다음 계절(1년 12분)
+const SNEXT={spring:'summer',summer:'autumn',autumn:'winter',winter:'spring'};
 const DEMO=+new URLSearchParams(location.hash.slice(1)).get('demo')||0;   // 미리보기용: #demo=40 → 가짜 캐릭터(서버와 무관)
 if(DEMO){ for(let i=0;i<DEMO;i++){ const id=ME&&i===0?ME:Math.floor(Math.random()*0xffffffffff).toString(16).padStart(10,'0'); addWalker(id, 1+(i%2), false); }
   document.getElementById('crowd').style.display='flex'; document.getElementById('crowdN').textContent=DEMO; }
@@ -2790,7 +2791,7 @@ function adapt(dt){ aT+=dt; aN++; if(aT<2) return; const fps=aN/aT; aT=0; aN=0; 
   if(n!==PR){ PR=n; renderer.setPixelRatio(PR); resize(); aWait=1; } }
 function frame(now){
   const dt=Math.max(0,Math.min(.05,(now-last)/1000)); last=now;   // 첫 장면은 rAF 시각이 스크립트 끝보다 이를 수 있음(음수 방지)
-  if(playing) setTime(hour + dt*24/120);
+  if(playing){ const h0=hour; setTime(hour + dt*24/(BOARD?180:120)); if(BOARD && h0<3 && hour>=3) setSeason(SNEXT[season]); }
   if(tween){ const k=Math.min(1,(now-tween.t0)/tween.dur), e=tween.out?1-Math.pow(1-k,3):k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
     camera.position.lerpVectors(tween.fp,tween.tp,e); controls.target.lerpVectors(tween.ft,tween.tt,e); if(k>=1) tween=null; }
   if(IDLE){ if(touring||FOL||SUN){ idleAt=now; idleRot=false; }   // 둘러보기·따라가기·노을 중엔 안 셈(끝난 뒤부터 15초)
