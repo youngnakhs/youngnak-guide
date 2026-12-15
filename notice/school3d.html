@@ -1267,12 +1267,21 @@ const T = THREE;
 // ---------------- 지형 ----------------
 const STEP = D.step, GX = D.gx, GZ = D.gz, EX0 = -D.W/2, EZ0 = -D.H/2, XW = (GX-1)*STEP, ZW = (GZ-1)*STEP;
 const HF = D.hf;
+// ---------- 축대 (12-15 로드뷰: 학교 터가 청룡16길보다 6~8m 높은 콘크리트 축대 위, 동쪽 끝은 길 높이) ----------
+// WL0 = 청룡16길 가운데선(scene.json roads, 서→동)을 학교 쪽(남)으로 3.55m 민 축대 면. s = 축대 면에서 북쪽(+) 거리
+const WL0=[[-69,-104],[-31,-98],[3,-94],[33,-90],[91,-82]].map(([x,z],i,a)=>{ const p=a[Math.max(0,i-1)], q=a[Math.min(a.length-1,i+1)], dx=q[0]-p[0], dz=q[1]-p[1], l=Math.hypot(dx,dz); return [x-dz/l*3.55, z+dx/l*3.55]; });
+function wallS(x,z){ let best=1e9, s=0; for(let i=0;i<WL0.length-1;i++){ const [ax,az]=WL0[i], [bx,bz]=WL0[i+1], dx=bx-ax, dz=bz-az, l2=dx*dx+dz*dz, t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)), d=Math.hypot(x-ax-dx*t,z-az-dz*t);
+  if(d<best){ best=d; const l=Math.sqrt(l2); s=((x-ax)*dz-(z-az)*dx)/l; } } return s; }
+const wallD=x=>7*Math.max(0,Math.min(1,(x+70)/45))*Math.max(0,Math.min(1,(100-x)/50));   // 가운데 7m, 서·동쪽 끝으로 0
+for(let j=0;j<D.gz;j++) for(let i=0;i<D.gx;i++){ const x=-D.W/2+i*D.step, z=-D.H/2+j*D.step; if(x<-80||x>110||z<-175||z>-55) continue;
+  const s=wallS(x,z), d=wallD(x); if(d>0&&s>-5.5&&s<60) HF[j*D.gx+i]-=d*(s<25?1:(60-s)/35); }
+const capH=(x,z)=>{ if(x<-75||x>100||z<-118||z>-68) return -1e9; const s=wallS(x,z); return s>-11.5&&s<=0&&wallD(x)>.6?D.level:-1e9; };   // 축대 위 턱(나무·물건이 안 묻히게)
 function hAt(x, z){
   let fx = (x-EX0)/STEP, fz = (z-EZ0)/STEP;
   fx = Math.max(0, Math.min(GX-1.001, fx)); fz = Math.max(0, Math.min(GZ-1.001, fz));
   const i = fx|0, j = fz|0, a = fx-i, b = fz-j;
   const h00 = HF[j*GX+i], h10 = HF[j*GX+i+1], h01 = HF[(j+1)*GX+i], h11 = HF[(j+1)*GX+i+1];
-  return (h00*(1-a)+h10*a)*(1-b) + (h01*(1-a)+h11*a)*b;
+  return Math.max((h00*(1-a)+h10*a)*(1-b) + (h01*(1-a)+h11*a)*b, capH(x,z));
 }
 const inBox = (x,z)=> x>EX0+1 && x<EX0+XW-1 && z>EZ0+1 && z<EZ0+ZW-1;
 const BASE = -16;
@@ -1323,6 +1332,22 @@ const groundCanvas = document.createElement('canvas'); groundCanvas.width = 2048
 const groundTex = new T.CanvasTexture(groundCanvas); groundTex.anisotropy = 8;
 const terrain = new T.Mesh(terrainGeo, new T.MeshLambertMaterial({map: groundTex}));
 terrain.receiveShadow = true; scene.add(terrain);
+{ // 축대 콘크리트 벽(판 줄눈·얼룩) + 위 검은 난간 + 윗턱(지형 그림 그대로)
+  const cv=document.createElement('canvas'); cv.width=256; cv.height=128; const x=cv.getContext('2d'); x.fillStyle='#cfccc4'; x.fillRect(0,0,256,128);
+  for(let k=0;k<5;k++){ x.fillStyle=k%2?'#a99f92':'#bdb6aa'; x.fillRect(20+k*47,30+(k%3)*22,30,22); } x.strokeStyle='#9e9a92'; x.lineWidth=2; for(let k=0;k<=4;k++){ x.beginPath(); x.moveTo(k*64,0); x.lineTo(k*64,128); x.stroke(); } x.beginPath(); x.moveTo(0,64); x.lineTo(256,64); x.stroke();
+  const tex=new T.CanvasTexture(cv); tex.wrapS=tex.wrapT=T.RepeatWrapping;
+  const fc=document.createElement('canvas'); fc.width=64; fc.height=32; const f=fc.getContext('2d'); f.fillStyle='#2b2f2c'; f.fillRect(0,0,64,4); f.fillRect(0,28,64,4); for(let k=0;k<8;k++) f.fillRect(k*8,0,2,32);
+  const ft=new T.CanvasTexture(fc); ft.wrapS=T.RepeatWrapping;
+  const W=[], U=[], F=[], FU=[], C=[], CU=[], idx=[], cidx=[]; let run=0, n=0, prev=null;
+  for(let i=0;i<WL0.length-1;i++){ const [ax,az]=WL0[i], [bx,bz]=WL0[i+1], L=Math.hypot(bx-ax,bz-az), nx=-(bz-az)/L, nz=(bx-ax)/L, m=Math.ceil(L/2);
+    for(let k=(i?1:0);k<=m;k++){ const px=ax+(bx-ax)*k/m, pz=az+(bz-az)*k/m, d=wallD(px), yb=hAt(px-nx*1.2,pz-nz*1.2)-.4, yt=D.level+.2, u=run/4.8;
+      if(prev) run+=Math.hypot(px-prev[0],pz-prev[1]); prev=[px,pz];
+      W.push(px,yb,pz, px,yt,pz); U.push(run/4.8,0, run/4.8,(yt-yb)/2.4); F.push(px,yt,pz, px,yt+1.3,pz); FU.push(run/3,0, run/3,1);
+      for(const t of [0,11.5]){ const cx=px+nx*t, cz=pz+nz*t; C.push(cx,D.level+.03,cz); CU.push((cx+D.W/2)/XW, 1-(cz+D.H/2)/ZW); }
+      if(n && d>.6 && wallD(W[(n-1)*6])>.6){ const a=(n-1)*2; idx.push(a,a+2,a+1, a+1,a+2,a+3); cidx.push(a,a+1,a+2, a+1,a+3,a+2); } n++; } }
+  const mk=(P,UV,I,mat)=>{ const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(P,3)); g.setAttribute('uv',new T.Float32BufferAttribute(UV,2)); g.setIndex(I); g.computeVertexNormals(); const o=new T.Mesh(g,mat); o.castShadow=o.receiveShadow=true; scene.add(o); return o; };
+  mk(W,U,idx,new T.MeshLambertMaterial({map:tex,side:T.DoubleSide})); mk(F,FU,idx,new T.MeshLambertMaterial({map:ft,transparent:true,alphaTest:.5,side:T.DoubleSide})); mk(C,CU,cidx,terrain.material).castShadow=false;
+  window.__wall=()=>({n, quads:idx.length/6, top:D.level+.2, bot:+Math.min(...W.filter((_,i)=>i%6===1)).toFixed(1)}); }
 
 // 단면(흙 층)
 { const cv=document.createElement('canvas'); cv.width=4; cv.height=256; const x=cv.getContext('2d');
@@ -1541,7 +1566,7 @@ const fLen = Math.hypot(F[1][0]-F[0][0],F[1][1]-F[0][1]), fWid = Math.hypot(F[3]
 const COURTS=[{k:'b',u:fLen/2+19,v:21,w:15,l:28,col:'#3f6fa6'},{k:'v',u:fLen/2+19,v:-10,w:9,l:18,col:'#c8693f'}];   // 12-15 사용자: 둘 자리 서로 바꿈(배구장=본관·강당 쪽, 농구장=숲 쪽)
 { const ca=Math.cos(fAng), sa=Math.sin(fAng), inC=([x,z])=>{ const u=(x-fc[0])*ca+(z-fc[1])*sa, v=-(x-fc[0])*sa+(z-fc[1])*ca;
     return COURTS.some(c=>Math.abs(u-c.u)<c.w/2+4 && Math.abs(v-c.v)<c.l/2+4); };
-  D.trees.yard=D.trees.yard.filter(p=>!inC(p)); D.trees.forest=D.trees.forest.filter(p=>!inC(p)); }
+  D.trees.yard=D.trees.yard.filter(p=>!inC(p) && !(wallD(p[0])>.6 && Math.abs(wallS(p[0],p[1])-6)<7.5)); /* 12-15 축대 앞 길로 떨어진 학교 나무 뺌 */ D.trees.forest=D.trees.forest.filter(p=>!inC(p)); }
 { const white=new T.MeshLambertMaterial({color:'#f7f7f4'});
   for(const sgn of [-1,1]){ const g=new T.Group();
     const post=new T.CylinderGeometry(.12,.12,2.44,6), bar=new T.CylinderGeometry(.12,.12,7.32,6);
@@ -1587,7 +1612,7 @@ makeTrees();
 const lamps=[];
 for(const r of D.roads){ if(!['residential','secondary','service','unclassified'].includes(r.k)) continue; let acc=rnd()*20;
   for(let i=0;i<r.c.length-1;i++){ const [x1,z1]=r.c[i],[x2,z2]=r.c[i+1]; const L=Math.hypot(x2-x1,z2-z1); const nx=-(z2-z1)/L, nz=(x2-x1)/L;
-    while(acc<L){ const t=acc/L, x=x1+(x2-x1)*t+nx*(r.w/2+.6), z=z1+(z2-z1)*t+nz*(r.w/2+.6); if(inBox(x,z)) lamps.push([x,hAt(x,z),z]); acc+=30; } acc-=L; } }
+    while(acc<L){ const t=acc/L, x=x1+(x2-x1)*t+nx*(r.w/2+.6), z=z1+(z2-z1)*t+nz*(r.w/2+.6); const ws=wallS(x,z); if(inBox(x,z)&&!(ws>-11.5&&ws<=0&&wallD(x)>.6)) lamps.push([x,hAt(x,z),z]); /* 12-15 축대 윗턱 가로등 뺌 */ acc+=30; } acc-=L; } }
 const lampPole=new T.InstancedMesh(new T.CylinderGeometry(.09,.12,5.5,4).translate(0,2.75,0), new T.MeshLambertMaterial({color:'#4b4f56'}), lamps.length);
 const bulbMat=new T.MeshBasicMaterial({color:'#5c5a52'});
 const lampBulb=new T.InstancedMesh(new T.SphereGeometry(.38,8,6).translate(0,5.6,0), bulbMat, lamps.length);
@@ -1984,7 +2009,7 @@ function hitNear(x,z,shot){ if(shot.done) return; let best=null, bd=1.6;
   if(best===me) return;
   if(!best.talk){ const [wx,wz]=wPos(best), dx=(wx-x)||.1, dz=wz-z, l=Math.hypot(dx,dz), ex=dx/l*4, ez=dz/l*4;   // 맞은 반대쪽으로 4m 비켜섬
     best.tu=clU(best.u+Math.cos(fAng)*ex+Math.sin(fAng)*ez); best.tv=clV(best.v-Math.sin(fAng)*ex+Math.cos(fAng)*ez); best.wait=0; }
-  if(me && shot.src===me && Math.random()<(best.t?.6:A.back)) setTimeout(()=>{ const [mx,mz]=wPos(me); if(best.t) say(best,pickR(TL_BACK)); throwFrom(best,mx,mz); }, 900+Math.random()*600); }
+  if(me && shot.src===me && Math.random()<(best.t?.6:A.back)) setTimeout(()=>{ const [mx,mz]=wPos(me); if(best.t) say(best,pickR(season==='summer'?TL_BACK.concat('선즙필승'):TL_BACK)); throwFrom(best,mx,mz); }, 900+Math.random()*600); }
 let lastAct=0; const HITS=[];
 function act(ray){ const me=walkers.get(ME); if(!me) return; const now=performance.now(); if(now-lastAct<350) return; lastAct=now;
   if(special(ray, me)) return true; if(me.hid||me.bell) return;
@@ -2015,8 +2040,10 @@ window.__act={hits:()=>HITS, parts:()=>parts.length, reacts:()=>reacts.map(r=>r.
   at:(x,z)=>throwFrom(walkers.get(ME),x,z)};
 
 // ---------- 12-13 선생님 캐릭터 대사(사용자 카톡 말투, 사용자 확인 A안) ----------
-const TL_HIT=['야야 ㅡㅡ','뭐야 누구야','어휴 ㅋㅋㅋ','오냐 두고 보자','에이 하지 마라 ㅋㅋ','너무하네 ㅠㅠ','부지런하네 ㅋㅋ','조용조용'];
-const TL_BACK=['얍얍!','고고'], TL_WALK=['화이팅해야지 뭐 얘들아','빠이 빠빠이'];
+// 12-15 사용자 확정 B안: 교학공 단톡방에서 선생님이 실제로 친 말 그대로(괄호=횟수 많은 순), + 울어?·안울어?(사용자 추가)
+const TL_HIT=['야야 ㅡㅡ','엉엉','오냐','너무하네','에라이','어헝','하지마하지마','뭐야 왜저래','냅둬냅둬','배신자','으악','그만그만'];
+const TL_BACK=['고고','얍얍','ㄱㄱ','오예','놀려야지','울어?','안울어?'];   // 여름 물총 때만 '선즙필승' 더함
+const TL_WALK=()=>hour>=5&&hour<11.5?['고고','화이팅']:hour>=11.5&&hour<13.5?['배고프다']:hour>=13.5&&hour<17.5?['집에가고싶다','퇴근퇴근']:['빠이','빠빠이'];   // 시간대별(아무 때나 묶음은 사용자 요청으로 뺌)
 const pickR=a=>a[Math.random()*a.length|0];
 let NIGHT=0, tchT=15;
 
@@ -2059,7 +2086,7 @@ function ballStep(dt){
     for(const w of WL){ if(!w.chase) continue; w.tu=clU(B.u); w.tv=clV(B.v); w.wait=0;
       if(w===me){ me.chaseT-=dt; if(me.chaseT<0){ setChase(me,false); continue; } }
       if(B.cool<=0 && !B.goal && B.y<.6 && Math.hypot(w.u-B.u,w.v-B.v)<1.2) kick(w, w===me?12+Math.random()*3:0); }
-    tchT-=dt; if(tchT<0){ tchT=20+Math.random()*25; const t=walkers.get(TID); if(t&&!t.talk&&camera.position.distanceTo(controls.target)<420) say(t,pickR(TL_WALK)); }
+    tchT-=dt; if(tchT<0){ tchT=20+Math.random()*25; const t=walkers.get(TID); if(t&&!t.talk&&camera.position.distanceTo(controls.target)<420) say(t,pickR(TL_WALK())); }
   const [x,z]=fieldXZ(B.u,B.v), dx=x-ball.position.x, dz=z-ball.position.z, L=Math.hypot(dx,dz);
   ball.position.set(x,D.level+.45+B.y,z);
   if(L>1e-4&&L<5){ _bax.set(dz,0,-dx).normalize(); _bq.setFromAxisAngle(_bax,L/.45); ball.quaternion.premultiply(_bq); }
@@ -2130,7 +2157,7 @@ if(ME){ let n=0, tLast=0, down=null; const el=renderer.domElement, rc2=new T.Ray
 }
 
 // ---------- 12-13 밤: 앉아 쉬기·학교 종·선생님 톡·청룡산 노을 ----------
-const TL_TAP=['뭐야 누구야','어휴 ㅋㅋㅋ','조용조용','부지런하네 ㅋㅋ','화이팅해야지 뭐 얘들아','빠이 빠빠이'];   // 사용자 확정(A안) 대사 중 톡에 맞는 것만
+const TL_TAP=['네네','ㅇㅋ','네넹','몰라여','저요저요','응응','나?','왜여','뭐요','엥?'];   // 12-15 B안
 const rayNear=(ray,p,r,k)=>ray.distanceToPoint(p)<Math.max(r, ray.origin.distanceTo(p)*k);
 let tchTap=0;
 function special(ray, me){ const now=performance.now();
