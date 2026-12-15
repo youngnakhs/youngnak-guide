@@ -1534,7 +1534,7 @@ const fLen = Math.hypot(F[1][0]-F[0][0],F[1][1]-F[0][1]), fWid = Math.hypot(F[3]
   const inSt=([x,z])=>{ const u=(x-fc[0])*ca+(z-fc[1])*sa, v=-(x-fc[0])*sa+(z-fc[1])*ca; return Math.abs(u)<U+2 && v>V0-1 && v<V1+2.5; };
   D.trees.yard=D.trees.yard.filter(p=>!inSt(p)); D.trees.forest=D.trees.forest.filter(p=>!inSt(p)); }
 // 12-15 사용자: 운동장 옆 빈 땅(골대 너머 동쪽, 위성으로도 확인)에 농구장(28×15)·배구장(18×9). u·v=운동장 좌표, 긴 쪽이 v 방향, 둘레 1.5m 여유
-const COURTS=[{k:'b',u:fLen/2+19,v:-10,w:15,l:28,col:'#3f6fa6'},{k:'v',u:fLen/2+19,v:21,w:9,l:18,col:'#c8693f'}];
+const COURTS=[{k:'b',u:fLen/2+19,v:21,w:15,l:28,col:'#3f6fa6'},{k:'v',u:fLen/2+19,v:-10,w:9,l:18,col:'#c8693f'}];   // 12-15 사용자: 둘 자리 서로 바꿈(배구장=본관·강당 쪽, 농구장=숲 쪽)
 { const ca=Math.cos(fAng), sa=Math.sin(fAng), inC=([x,z])=>{ const u=(x-fc[0])*ca+(z-fc[1])*sa, v=-(x-fc[0])*sa+(z-fc[1])*ca;
     return COURTS.some(c=>Math.abs(u-c.u)<c.w/2+4 && Math.abs(v-c.v)<c.l/2+4); };
   D.trees.yard=D.trees.yard.filter(p=>!inC(p)); D.trees.forest=D.trees.forest.filter(p=>!inC(p)); }
