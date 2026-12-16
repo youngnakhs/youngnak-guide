@@ -45,6 +45,7 @@ function field(){ if(f) return;
     if(ok){ clearInterval(w); document.body.classList.add('split'); setInterval(count,2000); count(); }
     else if(Date.now()-t0>90000){ clearInterval(w); f.remove(); }   // 90초 안에 안 뜨면(칠판이 3D를 못 그림 등) QR 화면 그대로
   },500); }
+if(location.hash==='#qr'){ v.removeAttribute('src'); v.load(); document.body.classList.add('split'); field(); }   // 12-16 USB 링크용: 주소 끝 #qr → 영상 없이 QR+운동장 바로
 function count(){ try{ document.getElementById('cn').textContent=f.contentDocument.getElementById('crowdN').textContent+'명' }catch(e){} }
 </script>
 </body>
