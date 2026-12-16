@@ -150,7 +150,7 @@ function today(){var n=new Date();return n.getFullYear()+'-'+('0'+(n.getMonth()+
 var qp=function(k){var v=new URLSearchParams(location.search).get(k);return v&&/^[0-9]+$/.test(v)?v:undefined};
 var EP=+qp('ep');if(!(EP>=1&&EP<=D.eps.length))EP=SGep(today(),new Date().getHours(),new Date().getMinutes());
 var SPEED=+qp('speed')||1,LAPS=+qp('laps')||0,HOLD=!!qp('hold'),E=D.eps[EP-1],S=document.getElementById('s');
-S.innerHTML=E.scenes.map(function(s){return '<div class="sc">'+SG.frame(EP,E.title,SG.render(s,EP,D.Q))+'</div>'}).join('')+'<div id="cap"></div><div id="qr"><h2>담임 자기평가서 = 1학년 한 해 돌아보기 설문</h2><img src="survey_qr.png" alt=""><p>휴대폰 카메라로 찍어 들어가요 · 약 20분 · 나눠 써도 저장돼요<br><b>마감 12월 21일(월) 밤 11시 59분</b><br><small>youngnakhs.github.io/youngnak-guide/notice/survey1.html</small></p></div><div id="wipe"></div><div id="bar"></div>';
+S.innerHTML=E.scenes.map(function(s){return '<div class="sc">'+SG.frame(EP,E.title,SG.render(s,EP,D.Q))+'</div>'}).join('')+'<div id="cap"></div><div id="qr"><h2>담임 자기평가서 = 1학년 한 해 돌아보기 설문</h2><img src="survey_qr.png" alt=""><p>휴대폰 카메라로 찍어 들어가요 · 약 20분 · 나눠 써도 저장돼요<br><b>마감 12월 28일(월) 밤 11시 59분</b><br><small>youngnakhs.github.io/youngnak-guide/notice/survey1.html</small></p></div><div id="wipe"></div><div id="bar"></div>';
 var SC=S.querySelectorAll('.sc'),IDX=-1,loop=-1,cap=document.getElementById('cap'),bar=document.getElementById('bar'),wp=document.getElementById('wipe');
 // 칠판 WebView는 innerWidth가 실제보다 커서 clientWidth로 맞춤 (chapel.html과 같음)
 function fit(){var e=document.documentElement,X=e.clientWidth,Y=e.clientHeight;if(!X||!Y)return setTimeout(fit,200);
@@ -170,7 +170,7 @@ function show(){for(var k in AU)try{AU[k].pause()}catch(e){}var i=(IDX+1)%SC.len
   setTimeout(next,d*1000);}
 var QR=document.getElementById('qr');   // 12-07 QR 노출 20초, 마감 판정은 띄울 때마다(자정 넘겨 켜 둔 화면도 숨김)
 var QRL=-1;   // 12-14 QR은 바퀴마다 한 번(전엔 QR 끝나면 다시 QR → 첫 바퀴 뒤 QR에서 멈춤)
-function next(){if(new Date()<new Date(2026,11,22)&&IDX==SC.length-1&&QRL!=loop){QRL=loop;cap.classList.remove('on');QR.classList.add('on');setTimeout(function(){QR.classList.remove('on');next()},20000/SPEED);return;}
+function next(){if(new Date()<new Date(2026,11,29)&&IDX==SC.length-1&&QRL!=loop){QRL=loop;cap.classList.remove('on');QR.classList.add('on');setTimeout(function(){QR.classList.remove('on');next()},20000/SPEED);return;}
   if(LAPS&&IDX==SC.length-1&&loop>=LAPS-1)return;cap.classList.remove('on');wp.classList.remove('go');void wp.offsetWidth;wp.classList.add('go');setTimeout(show,250/SPEED);}
 if(HOLD)SGshow(0);else show();
 </script>
