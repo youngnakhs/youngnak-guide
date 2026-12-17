@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<script data-expiry-gate="2027-02-05">if(new Date()>=new Date(2027,1,5))document.write('<style>html{display:none!important}</style><plaintext style="display:none">')</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>수시 최종 경쟁률 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+:root{--bg:#101113;--bg2:#141518;--hair:#2a2d33;--hair2:#3a3e46;--ink:#ece9e2;--ink2:#c9c6be;--mute:#8b9098;--dim:#5c6169;--acc:#f0b429;--hot:#ff6b57;--cold:#5cb0ff;
+ --kr:"Pretendard Variable",Pretendard,"Malgun Gothic","맑은 고딕",sans-serif;--num:"Barlow Semi Condensed","Pretendard Variable",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);color:var(--ink);font-family:var(--kr);font-size:15px;-webkit-font-smoothing:antialiased}
+body{padding:0 clamp(16px,3vw,40px) 5em;max-width:1240px;margin:0 auto;
+ background:radial-gradient(1200px 500px at 15% -10%,rgba(240,180,41,.07),transparent 60%),var(--bg)}
+a{color:inherit}
+input,select,button{font:inherit;color:inherit;background:none;border:0}
+input:focus,select:focus,button:focus-visible{outline:none}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+/* 마스트헤드 */
+.mast{display:flex;align-items:baseline;gap:1.2em;flex-wrap:wrap;padding:2.2em 0 .9em;border-bottom:2px solid var(--ink)}
+.mast h1{font-size:clamp(1.7em,3.6vw,2.6em);font-weight:800;letter-spacing:-.05em;line-height:1}
+.mast h1 em{font-style:normal;color:var(--acc)}
+.mast .yr{font-family:var(--num);font-weight:600;font-size:1.05em;color:var(--mute);letter-spacing:.04em}
+.mast .meta{margin-left:auto;color:var(--mute);font-size:.78em;font-family:var(--num);letter-spacing:.02em;text-align:right;line-height:1.5}
+.mast .meta b{color:var(--ink);font-weight:600}
+/* 1차 필터: 유형 탭 + 검색 */
+.pri{display:grid;grid-template-columns:1fr 1fr;gap:0 2.4em;border-bottom:1px solid var(--hair2)}
+.kinds{display:flex;gap:0;grid-column:1/-1;border-bottom:1px solid var(--hair)}
+.kinds button{position:relative;padding:.85em 1.1em .7em 0;margin-right:1.2em;font-size:1.15em;font-weight:700;letter-spacing:-.03em;color:var(--dim);cursor:pointer;transition:color .15s}
+.kinds button::after{content:"";position:absolute;left:0;right:1.1em;bottom:-1px;height:3px;background:var(--acc);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.kinds button:hover{color:var(--ink2)}
+.kinds button.on{color:var(--ink)} .kinds button.on::after{transform:scaleX(1)}
+.kinds button.all{color:var(--ink)} .kinds button.all.off{color:var(--dim)}
+.kinds button small{font-family:var(--num);font-size:.68em;font-weight:600;color:var(--dim);margin-left:.35em;letter-spacing:.02em}
+.q{display:flex;align-items:baseline;gap:.7em;padding:.9em 0 .7em;border-bottom:1px solid var(--hair)}
+.q label{font-size:.72em;font-weight:700;color:var(--mute);letter-spacing:.08em;flex:none;width:3.4em}
+.q input{flex:1;min-width:0;font-size:1.35em;font-weight:600;letter-spacing:-.03em;padding:.1em 0;border-bottom:1px solid transparent;transition:border-color .15s}
+.q input::placeholder{color:var(--dim);font-weight:500}
+.q input:focus{border-bottom-color:var(--acc)}
+.q .x{color:var(--dim);cursor:pointer;font-size:1.1em;padding:0 .2em;visibility:hidden} .q.has .x{visibility:visible}
+/* 2차 필터 */
+.sec{display:flex;flex-wrap:wrap;align-items:center;gap:.2em 1.6em;padding:.7em 0;border-bottom:1px solid var(--hair);font-size:.86em;color:var(--mute)}
+.sec .g{display:flex;align-items:center;gap:.55em;flex-wrap:wrap}
+.sec .g>b{font-size:.78em;font-weight:700;letter-spacing:.08em;color:var(--dim);margin-right:.2em}
+#regs{display:inline-flex;flex-wrap:wrap;gap:0 .8em}
+.tg{cursor:pointer;color:var(--mute);padding:.25em 0;border-bottom:2px solid transparent;transition:color .12s,border-color .12s;user-select:none;white-space:nowrap}
+.tg:hover{color:var(--ink2)} .tg.on{color:var(--ink);border-bottom-color:var(--acc);font-weight:700}
+.sec input.n{width:3.8em;text-align:center;font-family:var(--num);font-weight:600;color:var(--ink);border-bottom:1px solid var(--hair2);padding:.15em 0}
+.sec input.n::placeholder{color:var(--dim);font-weight:500}
+.sec select{color:var(--ink);font-weight:600;border-bottom:1px solid var(--hair2);padding:.15em 0;cursor:pointer;-webkit-appearance:none;appearance:none;padding-right:1.1em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238b9098'/%3E%3C/svg%3E") no-repeat right center}
+.sec select option{background:#1c1e22}
+.view{display:flex;gap:0;border:1px solid var(--hair2)}
+.view button{padding:.3em .8em;font-weight:700;color:var(--mute);cursor:pointer}
+.view button.on{background:var(--ink);color:#111}
+.reset{cursor:pointer;color:var(--dim);text-decoration:underline dotted;text-underline-offset:.25em} .reset:hover{color:var(--ink2)}
+/* 결과 계수 */
+.cnt{display:flex;align-items:baseline;gap:1.6em;padding:1.2em 0 .5em;flex-wrap:wrap}
+.cnt div{display:flex;align-items:baseline;gap:.35em}
+.cnt b{font-family:var(--num);font-size:2.2em;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--ink)}
+.cnt b.acc{color:var(--acc)}
+.cnt span{font-size:.78em;color:var(--mute);letter-spacing:.06em}
+.cnt .note{margin-left:auto;font-size:.76em;color:var(--dim)}
+/* 표 */
+table{width:100%;border-collapse:collapse}
+th{font-size:.68em;font-weight:700;letter-spacing:.08em;color:var(--dim);text-align:right;padding:.6em .5em .45em;border-bottom:1px solid var(--ink);white-space:nowrap}
+th.l,td.l{text-align:left}
+td{padding:.55em .5em;border-bottom:1px solid var(--hair);text-align:right;vertical-align:middle;white-space:nowrap}
+td.l{white-space:normal}
+td.num{font-family:var(--num);font-weight:500;font-size:1.05em;color:var(--ink2)}
+td.r{font-family:var(--num);font-weight:800;font-size:1.5em;letter-spacing:-.03em;line-height:1;color:var(--ink)}
+td.r small{font-size:.5em;font-weight:600;color:var(--dim);margin-left:.1em}
+.hot{color:var(--hot)!important} .warm{color:var(--acc)!important} .cold{color:var(--cold)!important}
+.t{display:inline-block;font-family:var(--num);font-size:.68em;font-weight:700;letter-spacing:.06em;padding:.05em .4em;border:1px solid var(--hair2);color:var(--mute);margin-right:.5em;vertical-align:.15em;white-space:nowrap}
+.t.교과{border-color:#5dbd7a;color:#7fd39a}.t.종합{border-color:#5aa3e6;color:#8cc2f2}.t.논술{border-color:var(--acc);color:var(--acc)}.t.실기{border-color:#d786c3;color:#e6a6d6}
+tbody tr{animation:in .35s both} tbody tr:nth-child(n+40){animation:none}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* 학과 목록 */
+.lst td.u b{font-weight:800;letter-spacing:-.03em;font-size:1.02em} .lst td.u small{display:block;color:var(--dim);font-size:.72em;margin-top:.1em}
+.lst td.j{color:var(--ink2);font-size:.9em} .lst td.d{font-weight:600}
+.lst td.mo,.lst th.mo{color:var(--mute)}
+/* 대학별 */
+.u{border-bottom:1px solid var(--hair)}
+.u .h{display:grid;grid-template-columns:1fr repeat(4,auto);gap:0 2.2em;align-items:end;padding:.9em 0 .7em;cursor:pointer}
+.u .h:hover .n{color:var(--acc)}
+.u .h .n{font-size:1.35em;font-weight:800;letter-spacing:-.04em;line-height:1.1;transition:color .12s}
+.u .h .n small{display:block;font-size:.55em;font-weight:500;color:var(--mute);letter-spacing:0;margin-top:.3em}
+.u .h .n a{text-decoration:none;color:var(--dim);font-size:.7em;margin-left:.4em;vertical-align:.2em} .u .h .n a:hover{color:var(--acc)}
+.u .h .v{text-align:right} .u .h .v i{display:block;font-style:normal;font-size:.66em;font-weight:700;letter-spacing:.08em;color:var(--dim);margin-bottom:.15em}
+.u .h .v b{font-family:var(--num);font-size:1.5em;font-weight:600;letter-spacing:-.02em;line-height:1;color:var(--ink2)}
+.u .h .v.tot b{font-size:2.1em;font-weight:800;color:var(--ink)}
+.u .h .v.mo b,.u .h .v.ap b{font-weight:500}
+.u .body{display:none;padding:0 0 1em 1.2em;border-left:2px solid var(--hair2);margin:0 0 .8em .3em}
+.u.open .body{display:block}
+.u .body th{border-bottom-color:var(--hair2)}
+tr.j td{cursor:pointer} tr.j td.l{font-weight:700}
+tr.j td.l::before{content:"▸";display:inline-block;width:1.1em;color:var(--dim);transition:transform .15s} tr.j.open td.l::before{transform:rotate(90deg)}
+tr.j td.r{font-size:1.25em}
+tr.d td{font-size:.95em} tr.d td.l{padding-left:2.4em;color:var(--ink2)} tr.d td.r{font-size:1.2em;font-weight:600}
+tr.d.hide,tr.j.hide{display:none}
+.more{display:block;margin:1.4em auto 0;padding:.7em 2em;border:1px solid var(--hair2);color:var(--ink2);font-weight:700;cursor:pointer;letter-spacing:.02em} .more:hover{border-color:var(--acc);color:var(--acc)}
+.empty{color:var(--dim);text-align:center;padding:4em 0;font-size:1.1em}
+.foot{margin-top:2.6em;padding-top:.8em;border-top:1px solid var(--hair);color:var(--dim);font-size:.74em;line-height:1.75}
+@media (max-width:720px){html{font-size:14px}
+ .mast{padding-top:1.4em} .mast .meta{margin-left:0;text-align:left}
+ .pri{grid-template-columns:1fr} .kinds{overflow-x:auto;scrollbar-width:none} .kinds button{font-size:1.02em;margin-right:.6em;padding-right:.7em;white-space:nowrap}
+ .q input{font-size:1.15em} .q label{width:3em}
+ .sec{gap:.3em 1em}
+ .cnt b{font-size:1.7em}
+ th.mo,td.mo,th.jc,td.jc{display:none} .lst td.d small.j{display:block;color:var(--dim);font-weight:500;font-size:.8em}
+ .u .h{grid-template-columns:1fr auto auto;gap:0 1.2em} .u .h .v.mo,.u .h .v.ap{display:none} .u .h .n{font-size:1.15em}
+ td.r{font-size:1.3em}}
+@media (min-width:721px){.lst td.d small.j{display:none}}
+</style>
+</head>
+<body>
+<div class="mast"><h1>수시 <em>최종</em> 경쟁률</h1><div class="yr">2027 · 전국 4년제</div><div class="meta" id="meta"></div></div>
+<div class="pri">
+ <div class="kinds" id="kinds"><button class="all" data-k="">전체</button></div>
+ <div class="q" id="qdw"><label>학과</label><input id="qd" placeholder="간호  물리치료  (띄어쓰기 = 여러 개)" autocomplete="off" autofocus><span class="x" data-for="qd">×</span></div>
+ <div class="q" id="quw"><label>대학</label><input id="qu" placeholder="대학명" autocomplete="off"><span class="x" data-for="qu">×</span></div>
+</div>
+<div class="sec">
+ <div class="g"><b>지역</b><span id="regs"></span></div>
+ <div class="g"><b>경쟁률</b><input class="n" id="rmin" placeholder="최소" inputmode="decimal"><span>~</span><input class="n" id="rmax" placeholder="최대" inputmode="decimal"><span class="tg" id="under">미달 (1 미만)</span></div>
+ <div class="g"><b>정렬</b><select id="sort"><option value="r-">경쟁률 높은순</option><option value="r+">경쟁률 낮은순</option><option value="ap">지원 많은순</option><option value="mo">모집 많은순</option><option value="nm">이름순</option></select></div>
+ <div class="g"><div class="view"><button id="vl" class="on">학과별</button><button id="vt">대학별</button></div><span class="reset" id="reset">초기화</span></div>
+</div>
+<div class="cnt" id="cnt"></div>
+<div id="out"></div>
+<div class="foot" id="foot"></div>
+<script src="data/final.js"></script>
+<script>
+const D=window.FINAL||{univs:[],fails:[]};
+const $=id=>document.getElementById(id);
+const fmt=n=>n==null?"–":Math.round(n).toLocaleString();
+const rc=r=>r==null?"":r<1?"cold":r>=10?"hot":r>=6?"warm":"";
+const rtxt=r=>r==null?"–":r.toFixed(2);
+const tag=k=>`<i class="t ${k.slice(0,2)}">${k}</i>`;
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const KINDS=["교과","종합","논술","실기·특기","기타"];
+const S={reg:new Set(),kind:new Set(),view:"l",more:0};
+const KN=Object.fromEntries(KINDS.map(k=>[k,0]));D.univs.forEach(u=>u.전형.forEach(j=>KN[j.유형]=(KN[j.유형]||0)+1));
+$("kinds").innerHTML+=KINDS.map(k=>`<button data-k="${k}">${k}<small>${KN[k]}</small></button>`).join("");
+const REGS=[...new Set(D.univs.flatMap(u=>(u.region||"").split("·")).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ko"));
+$("regs").innerHTML=REGS.map(r=>`<span class="tg" data-r="${esc(r)}">${esc(r)}</span>`).join("");
+const NJ=D.univs.reduce((n,u)=>n+u.전형.length,0), ND=D.univs.reduce((n,u)=>n+u.전형.reduce((m,j)=>m+j.학과.length,0),0);
+$("meta").innerHTML=`대학 <b>${D.univs.length}</b> · 전형 <b>${NJ.toLocaleString()}</b> · 학과 <b>${ND.toLocaleString()}</b><br>수집 <b>${D.ts||"–"}</b> · 진학사·유웨이 최종 게시값`;
+$("foot").innerHTML=`유형(교과·종합·논술·실기·특기)은 전형명 키워드로 자동 분류한 근사치 — 대학마다 이름이 달라 어긋날 수 있음. 학과 표가 없는 전형은 '(전형 전체)'로 전형 값만 표시. 대학이 '최종' 표기를 하기 전이면 마지막 게시 시각 값.<br>제외: 서울대(자체 접수) · 자체 사이트로만 공개한 대학(경일·경운·동양·위덕·창신·세한·한국성서 등) · 전문대.`+(D.fails?.length?`<br>수집 실패 ${D.fails.length}: ${D.fails.map(f=>f.univ).join(", ")}`:"");
+
+function terms(v){return v.replace(/,/g," ").split(/\s+/).map(s=>s.replace(/\s/g,"")).filter(Boolean);}
+function filt(){
+ const qu=$("qu").value.replace(/\s/g,""), qd=terms($("qd").value), rmin=parseFloat($("rmin").value), rmax=parseFloat($("rmax").value), under=$("under").classList.contains("on");
+ const lo=under?-Infinity:(isNaN(rmin)?-Infinity:rmin), hi=under?0.9999:(isNaN(rmax)?Infinity:rmax);
+ const rangeOn=under||!isNaN(rmin)||!isNaN(rmax), deptOn=qd.length>0||rangeOn;
+ const inR=r=>r!=null&&r>=lo&&r<=hi;
+ const res=[];
+ for(const u of D.univs){
+  if(qu&&!(u.univ.replace(/\s/g,"").includes(qu)||u.name.includes(qu)))continue;
+  if(S.reg.size&&![...S.reg].some(r=>(u.region||"").split("·").includes(r)))continue;
+  const js=[];
+  for(const j of u.전형){
+   if(S.kind.size&&!S.kind.has(j.유형))continue;
+   let ds=j.학과;
+   if(qd.length)ds=ds.filter(d=>qd.some(t=>d[0].replace(/\s/g,"").includes(t)));
+   if(rangeOn)ds=ds.filter(d=>inR(d[3]));
+   if(deptOn&&!ds.length){ if(j.학과.length||qd.length||!inR(j.경쟁률))continue; }   // 학과 표 없는 전형은 경쟁률 조건만 자기 값으로
+   js.push({j,ds});
+  }
+  if(js.length)res.push({u,js});
+ }
+ return {res,deptOn};
+}
+const SORT={"r-":(a,b)=>(b.r??-1)-(a.r??-1),"r+":(a,b)=>(a.r??1e9)-(b.r??1e9),ap:(a,b)=>(b.ap||0)-(a.ap||0),mo:(a,b)=>(b.mo||0)-(a.mo||0),nm:(a,b)=>a.n.localeCompare(b.n,"ko")};
+function render(){
+ const {res,deptOn}=filt(), srt=SORT[$("sort").value];
+ const nJ=res.reduce((n,x)=>n+x.js.length,0), nD=res.reduce((n,x)=>n+x.js.reduce((m,y)=>m+y.ds.length,0),0);
+ const active=[...document.querySelectorAll(".kinds button.on")].map(b=>b.textContent.replace(/\d+$/,""));
+ $("cnt").innerHTML=`<div><b class="acc">${nD.toLocaleString()}</b><span>학과</span></div><div><b>${nJ.toLocaleString()}</b><span>전형</span></div><div><b>${res.length}</b><span>대학</span></div><div class="note">${active.length?active.join(" · ")+" · ":""}${S.view==="l"?"경쟁률 기준 전국 학과 목록":"대학을 누르면 전형·학과가 펼쳐짐"}</div>`;
+ if(!res.length){$("out").innerHTML=`<div class="empty">조건에 맞는 결과가 없습니다</div>`;return;}
+ if(S.view==="l")return renderList(res,srt,nD);
+ const open=deptOn&&nD<=400;                       // 학과 조건이 있으면 결과가 적을 때 자동으로 펼침
+ res.sort((a,b)=>srt({r:a.u.총계?.경쟁률,ap:a.u.총계?.지원,mo:a.u.총계?.모집,n:a.u.name},{r:b.u.총계?.경쟁률,ap:b.u.총계?.지원,mo:b.u.총계?.모집,n:b.u.name}));
+ $("out").innerHTML=res.map(({u,js},ui)=>{
+  const t=u.총계||{};
+  js.sort((a,b)=>srt({r:a.j.경쟁률,ap:a.j.지원,mo:a.j.모집,n:a.j.전형},{r:b.j.경쟁률,ap:b.j.지원,mo:b.j.모집,n:b.j.전형}));
+  const rows=js.map(({j,ds},ji)=>{
+   ds=[...ds].sort((a,b)=>srt({r:a[3],ap:a[2],mo:a[1],n:a[0]},{r:b[3],ap:b[2],mo:b[1],n:b[0]}));
+   const op=open&&ds.length;
+   return`<tr class="j${op?" open":""}" data-j="${ji}"><td class="l">${tag(j.유형)}${esc(j.전형)}<small style="color:var(--dim);font-weight:500"> ${ds.length?` 학과 ${ds.length}`:""}</small></td><td class="num mo">${fmt(j.모집)}</td><td class="num">${fmt(j.지원)}</td><td class="r ${rc(j.경쟁률)}">${rtxt(j.경쟁률)}</td></tr>`+
+    ds.map(d=>`<tr class="d${op?"":" hide"}" data-j="${ji}"><td class="l">${esc(d[0])}</td><td class="num mo">${fmt(d[1])}</td><td class="num">${fmt(d[2])}</td><td class="r ${rc(d[3])}">${rtxt(d[3])}</td></tr>`).join("");
+  }).join("");
+  return`<div class="u${open?" open":""}" data-u="${ui}"><div class="h">
+   <div class="n">${esc(u.name)}<a href="${esc(u.url)}" target="_blank" rel="noopener" title="원본 경쟁률 페이지">↗</a><small>${esc(u.region||"")}${u.found?" · "+esc(u.found):""} · ${esc(u.src)}</small></div>
+   <div class="v mo"><i>모집</i><b>${fmt(t.모집)}</b></div><div class="v ap"><i>지원</i><b>${fmt(t.지원)}</b></div><div class="v tot"><i>경쟁률</i><b class="${rc(t.경쟁률)}">${rtxt(t.경쟁률)}</b></div><div class="v"><i>전형</i><b>${js.length}${js.length<u.전형.length?`<span style="font-size:.6em;color:var(--dim)">/${u.전형.length}</span>`:""}</b></div></div>
+   <div class="body"><table><thead><tr><th class="l">전형 · 학과</th><th class="mo">모집</th><th>지원</th><th>경쟁률</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+ }).join("");
+}
+function renderList(res,srt,nD){
+ const all=[];
+ for(const {u,js} of res)for(const {j,ds} of js){ if(ds.length)for(const d of ds)all.push({u,j,d,r:d[3],ap:d[2],mo:d[1],n:d[0]}); else if(!j.학과.length)all.push({u,j,d:null,r:j.경쟁률,ap:j.지원,mo:j.모집,n:j.전형}); }
+ all.sort(srt);
+ const N=Math.min(all.length,500+S.more*1000);
+ $("out").innerHTML=`<table class="lst"><thead><tr><th class="l">대학</th><th class="l jc">전형</th><th class="l">학과</th><th class="mo">모집</th><th>지원</th><th>경쟁률</th></tr></thead><tbody>${all.slice(0,N).map(x=>`<tr><td class="l u"><b>${esc(x.u.name)}</b><small>${esc(x.u.region||"")}</small></td><td class="l j jc">${tag(x.j.유형)}${esc(x.j.전형)}</td><td class="l d">${x.d?esc(x.d[0]):"<span style='color:var(--dim);font-weight:500'>(전형 전체)</span>"}<small class="j">${tag(x.j.유형)}${esc(x.j.전형)}</small></td><td class="num mo">${fmt(x.mo)}</td><td class="num">${fmt(x.ap)}</td><td class="r ${rc(x.r)}">${rtxt(x.r)}</td></tr>`).join("")}</tbody></table>`+(N<all.length?`<button class="more" id="more">${(all.length-N).toLocaleString()}행 더 보기</button>`:"");
+ if(N<all.length)$("more").onclick=()=>{S.more++;render();};
+}
+// 이벤트
+let tm;const lazy=()=>{clearTimeout(tm);tm=setTimeout(()=>{S.more=0;render();},150);};
+for(const id of["qu","qd","rmin","rmax"])$(id).addEventListener("input",()=>{const w=$(id+"w");if(w)w.classList.toggle("has",!!$(id).value);lazy();});
+document.querySelectorAll(".q .x").forEach(x=>x.onclick=()=>{$(x.dataset.for).value="";x.parentElement.classList.remove("has");$(x.dataset.for).focus();S.more=0;render();});
+$("sort").onchange=()=>{S.more=0;render();};
+function paintKinds(){$("kinds").querySelectorAll("button").forEach(b=>{if(b.dataset.k==="")b.classList.toggle("off",S.kind.size>0);else b.classList.toggle("on",S.kind.has(b.dataset.k));});}
+$("kinds").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.k==="")S.kind.clear();else S.kind.has(b.dataset.k)?S.kind.delete(b.dataset.k):S.kind.add(b.dataset.k);paintKinds();S.more=0;render();};
+$("regs").onclick=e=>{const c=e.target.closest(".tg");if(!c)return;c.classList.toggle("on");c.classList.contains("on")?S.reg.add(c.dataset.r):S.reg.delete(c.dataset.r);S.more=0;render();};
+$("under").onclick=e=>{e.target.classList.toggle("on");S.more=0;render();};
+$("vt").onclick=()=>{S.view="t";$("vt").classList.add("on");$("vl").classList.remove("on");render();};
+$("vl").onclick=()=>{S.view="l";S.more=0;$("vl").classList.add("on");$("vt").classList.remove("on");render();};
+$("reset").onclick=()=>{for(const id of["qu","qd","rmin","rmax"])$(id).value="";document.querySelectorAll(".q.has").forEach(q=>q.classList.remove("has"));S.reg.clear();S.kind.clear();S.more=0;document.querySelectorAll(".tg.on").forEach(c=>c.classList.remove("on"));paintKinds();render();};
+$("out").onclick=e=>{
+ if(e.target.closest("a"))return;
+ const h=e.target.closest(".u .h");if(h){h.parentElement.classList.toggle("open");return;}
+ const tr=e.target.closest("tr.j");if(!tr)return;
+ tr.classList.toggle("open");const on=tr.classList.contains("open");
+ tr.parentElement.querySelectorAll(`tr.d[data-j="${tr.dataset.j}"]`).forEach(d=>d.classList.toggle("hide",!on));
+};
+render();
+</script>
+</body>
+</html>
